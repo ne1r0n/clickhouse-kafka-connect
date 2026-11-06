@@ -42,6 +42,7 @@
 | E-25 | RLS-05 | 49-05 | pass |
 | E-26 | RLS-05 | 49-05 | pass |
 | E-27 | RLS-05 | 49-05 | pass |
+| E-28 | RLS-05 | 49-05 | pass |
 
 ### E-01: Pre-flight, the tree-neutral merge of the gg7 release merge, the retag of pre-v1.7.0_gg8 and the tail gate on the merge
 
@@ -1409,4 +1410,23 @@ custom_build_after: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
 Verdict: pass
 
 Notes. v1.7.0_gg8 is published. Not yet done and each its own word: G6a (push of pre-v1.7.0_gg8), G6b (delete the sync/v1.7.0 branch), G7 (the separate RLS-06 confirmation, two scratch branches).
+
+### E-28: U5a the push of the rollback tag pre-v1.7.0_gg8
+
+Backs: RLS-05 (the rollback target is published by name after the publish run).
+
+```text
+authorisation: orchestrator-run on the user's word: "go for G6a, push the pre-v1.7.0_gg8 tag" (the user's own message to the orchestrator, 2026-11-06)
+pre_checks: custom_build on origin 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; pre-v1.7.0_gg8 is a commit tag at 9483476322e0d331e81c5b92ac266a18f0f01450; no pre-v1.7.0_gg8 on origin; v1.7.0_gg8 on origin at M' (created by the publish run); tests.yaml and the publish run on M' completed success
+command: git push origin refs/tags/pre-v1.7.0_gg8 (by name; no force, no all or mirror option; v1.7.0_gg8 not pushed or touched by this step)
+push_output: * [new tag] pre-v1.7.0_gg8 -> pre-v1.7.0_gg8
+origin_pre_tag_after: refs/tags/pre-v1.7.0_gg8 -> 9483476322e0d331e81c5b92ac266a18f0f01450 (the v1.7.0_gg7 release merge)
+origin_gg8_tag_after: refs/tags/v1.7.0_gg8 -> 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e (unchanged)
+custom_build_after: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+runs_triggered_by_the_tag_push: none seen 20 s after the push (newest runs are the publish run, tests.yaml on M' and the two scratch runs)
+```
+
+Verdict: pass
+
+Notes. G6b (delete the sync/v1.7.0 branch on origin) and G7 (the two scratch branches, after the separate RLS-06 confirmation) are still to come, each its own word.
 
