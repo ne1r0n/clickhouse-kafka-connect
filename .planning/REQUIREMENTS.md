@@ -51,12 +51,12 @@ Requirements for this milestone. Each maps to a roadmap phase.
 
 ### Release (RLS)
 
-- [ ] **RLS-01**: `VERSION=v1.7.0_gg8` is set through `bump_version.py`. CHANGELOG, FORK-DELTA and `fork-anchors.txt` are updated in the same commits as the counts they change.
-- [ ] **RLS-02**: `confluent-archive-allowlist-v1.7.0_gg8.txt` is generated from the final tree and the dry run reads `0 unallowed, 0 stale rows`.
-- [ ] **RLS-03**: `docs/ROLLOUT-v1.7.0_gg8.md` has every effect labelled with its evidence and has been through fresh-context review rounds.
-- [ ] **RLS-04**: Two full suites on ClickHouse `latest` × client V2 are equal and green. `testUnit` is green with Docker unreachable.
-- [ ] **RLS-05**: The `--no-ff` merge is published after the user's explicit approval. One `tests.yaml` run on the published SHA is green, and the tag and release are created by the publish run.
-- [ ] **RLS-06**: `scratch/clt-07-client-0.11.0` and `scratch/clt-07-prebump-0.9.6` are deleted from `origin` after a separate confirmation before the push.
+- [x] **RLS-01**: `VERSION=v1.7.0_gg8` is set through `bump_version.py`. CHANGELOG, FORK-DELTA and `fork-anchors.txt` are updated in the same commits as the counts they change.
+- [x] **RLS-02**: `confluent-archive-allowlist-v1.7.0_gg8.txt` is generated from the final tree and the dry run reads `0 unallowed, 0 stale rows`.
+- [x] **RLS-03**: `docs/ROLLOUT-v1.7.0_gg8.md` has every effect labelled with its evidence and has been through fresh-context review rounds.
+- [x] **RLS-04**: Two full suites on ClickHouse `latest` × client V2 are equal and green. `testUnit` is green with Docker unreachable.
+- [x] **RLS-05**: The `--no-ff` merge is published after the user's explicit approval. One `tests.yaml` run on the published SHA is green, and the tag and release are created by the publish run.
+- [x] **RLS-06**: `scratch/clt-07-client-0.11.0` and `scratch/clt-07-prebump-0.9.6` are deleted from `origin` after a separate confirmation before the push.
 
 ## Future Requirements
 
@@ -97,12 +97,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | P37-04 | Phase 48 | Complete |
 | DOC-01 | Phase 48 | Complete |
 | DOC-02 | Phase 48 | Complete |
-| RLS-01 | Phase 49 | Pending |
-| RLS-02 | Phase 49 | Pending |
-| RLS-03 | Phase 49 | Pending |
-| RLS-04 | Phase 49 | Pending |
-| RLS-05 | Phase 49 | Pending |
-| RLS-06 | Phase 49 | Pending |
+| RLS-01 | Phase 49 | Complete |
+| RLS-02 | Phase 49 | Complete |
+| RLS-03 | Phase 49 | Complete |
+| RLS-04 | Phase 49 | Complete |
+| RLS-05 | Phase 49 | Complete |
+| RLS-06 | Phase 49 | Complete |
 
 **Coverage:**
 - v1 requirements: 26 total
