@@ -37,6 +37,7 @@
 | E-20 | RLS-01 to RLS-06 | 49-05 | pass |
 | E-21 | RLS-05 | 49-05 | pass |
 | E-22 | RLS-01, RLS-05 | 49-05 | pass |
+| E-23 | RLS-05 | 49-05 | pass |
 
 ### E-01: Pre-flight, the tree-neutral merge of the gg7 release merge, the retag of pre-v1.7.0_gg8 and the tail gate on the merge
 
@@ -1245,4 +1246,31 @@ scripts_same_as_gated: yes
 ```
 
 Verdict: pass
+
+### E-23: U1 scratch push and its tests.yaml run
+
+Backs: RLS-05 (the scratch rehearsal: one push, one green tests.yaml run on the pushed SHA).
+
+```text
+authorisation: orchestrator-run on the user's word: "Go for U1 only (Recommended)" (the user's own answer to the orchestrator, AskUserQuestion, 2026-11-06)
+command: git push origin 3d832375cd5c000879170ab9a7dd62f191a599c5:refs/heads/sync/v1.7.0 (plain refspec; no force, no tags, no all or mirror option)
+push_output: * [new branch] 3d832375cd5c000879170ab9a7dd62f191a599c5 -> sync/v1.7.0
+x0: 3d832375cd5c000879170ab9a7dd62f191a599c5
+origin_sync_head_after_push: 3d832375cd5c000879170ab9a7dd62f191a599c5
+pre_checks_1_to_10: all as expected (custom_build 9483476322e0d331e81c5b92ac266a18f0f01450, contains-gg7, same-as-gated, changelog-date-only, scripts-same-as-gated, no origin ref at X0, no sync head, no gg8 tags, UTC date equals the heading date 2026-11-06)
+commits_published: 301
+tests_run_count_for_sha: 1
+tests_run_id: 42274736331
+tests_run_event: push
+tests_run_head_sha: 3d832375cd5c000879170ab9a7dd62f191a599c5
+tests_run_conclusion: success
+tests_run_job: ClickHouse latest Client version V2 tests: success
+tests_run_created_updated: 2026-11-06T18:53:18Z to 2026-11-06T19:00:10Z
+custom_build_after: 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged)
+gg8_tag_on_origin: none
+```
+
+Verdict: pass
+
+Notes. Only U1 ran. U2 (the release dry run) is its own word G3b and has not been asked yet.
 
