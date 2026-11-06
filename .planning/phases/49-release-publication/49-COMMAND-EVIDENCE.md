@@ -38,6 +38,7 @@
 | E-21 | RLS-05 | 49-05 | pass |
 | E-22 | RLS-01, RLS-05 | 49-05 | pass |
 | E-23 | RLS-05 | 49-05 | pass |
+| E-24 | RLS-05 | 49-05 | pass |
 
 ### E-01: Pre-flight, the tree-neutral merge of the gg7 release merge, the retag of pre-v1.7.0_gg8 and the tail gate on the merge
 
@@ -1273,4 +1274,40 @@ gg8_tag_on_origin: none
 Verdict: pass
 
 Notes. Only U1 ran. U2 (the release dry run) is its own word G3b and has not been asked yet.
+
+### E-24: U2 release dry run
+
+Backs: RLS-05 (the dry-run half: the compare chain with the gg8 allow-list on a runner).
+
+```text
+authorisation: orchestrator-run on the user's word: "go for U2, dispatch the dry run" (the user's own message to the orchestrator, 2026-11-06)
+command: gh workflow run release.yaml -R ne1r0n/clickhouse-kafka-connect --ref sync/v1.7.0 -f dry_run=true
+pre_dispatch_recheck: custom_build 9483476322e0d331e81c5b92ac266a18f0f01450; sync/v1.7.0 3d832375cd5c000879170ab9a7dd62f191a599c5; no gg8 tag
+run_id: 42280220884
+run_name: Release sync/v1.7.0 (dry run)
+run_event: workflow_dispatch
+run_head_branch: sync/v1.7.0
+run_head_sha: 3d832375cd5c000879170ab9a7dd62f191a599c5 (equal to X0)
+run_conclusion: success
+run_created_updated: 2026-11-06T19:30:30Z to 2026-11-06T19:32:56Z
+job: build_release (128106970924) success
+steps_success: Checkout code; Set up JDK 17; Set up Gradle; Read version; Build and verify Confluent archive; Check archive; Select the baseline tag; Build the baseline archive from the previous tag; Compare the archive with the previous release; Upload the archive compare report; Check tests.yaml is green on this SHA; Check the release tag is absent; Create draft release (dry run); Check the draft holds the archive (dry run); Check no tag exists for the draft (dry run); Delete draft release (dry run)
+steps_skipped: Publish release
+notice_baseline: v1.7.0_gg8 is compared with v1.7.0_gg7 under .planning/scripts/confluent-archive-allowlist-v1.7.0_gg8.txt
+notice_compare: exit 0, 0 unallowed, 0 stale rows, baseline v1.7.0_gg7, allow-list .planning/scripts/confluent-archive-allowlist-v1.7.0_gg8.txt
+notice_archive: clickhouse-kafka-connect-v1.7.0_gg8.zip 13572306 bytes sha256=4c04595da17b247bfece9c2d6205d8f5364a067d538efb58276fbbf86c8b4453
+local_build_bytes_for_comparison: 13572233 (E-11; a runner build differs by some bytes, the compare decides)
+notice_tests_gate: successful tests.yaml runs on 3d832375cd5c000879170ab9a7dd62f191a599c5: 1
+notice_release_tag: tag v1.7.0_gg8 is absent
+notice_draft: dry-run-42280220884-1 holds clickhouse-kafka-connect-v1.7.0_gg8.zip (13572306 bytes), draft=true, prerelease=false, target=3d832375cd5c000879170ab9a7dd62f191a599c5
+notice_cleanup: no draft and no tag dry-run-42280220884-1 remain
+artifact: archive-compare-report (2135 bytes), last line RESULT: PASS; report totals files-a 7512 files-b 7515 only-a 0 only-b 3 changed 14 same 7498; 0 UNALLOWED lines
+releases_after: no draft and no v1.7.0_gg8 release on origin
+gg8_tag_on_origin: none
+custom_build_after: 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged)
+```
+
+Verdict: pass
+
+Notes. A green dry run is the dry-run half of RLS-05 only: it does not prove the Publish release step, the tag the workflow token creates, or the tests gate on M'.
 
