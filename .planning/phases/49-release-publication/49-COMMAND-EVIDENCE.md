@@ -40,6 +40,7 @@
 | E-23 | RLS-05 | 49-05 | pass |
 | E-24 | RLS-05 | 49-05 | pass |
 | E-25 | RLS-05 | 49-05 | pass |
+| E-26 | RLS-05 | 49-05 | pass |
 
 ### E-01: Pre-flight, the tree-neutral merge of the gg7 release merge, the retag of pre-v1.7.0_gg8 and the tail gate on the merge
 
@@ -1341,4 +1342,29 @@ worktrees_after: one (the main tree); rollback-v1.7.0_gg8 branch absent
 Verdict: pass
 
 Notes. Nothing was pushed at the time of this entry. U3 follows on the same word.
+
+### E-26: U3 the push of M' to custom_build and its single green tests.yaml run
+
+Backs: RLS-05 (the non-force --no-ff merge published; exactly one green tests.yaml run on the published SHA).
+
+```text
+authorisation: orchestrator-run on the user's word "publish" (E-25)
+pre_push_check: custom_build on origin 9483476322e0d331e81c5b92ac266a18f0f01450; M' on no origin ref
+command: git push origin 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e:refs/heads/custom_build (plain refspec; no force, no tags)
+push_output: 94834763..3f09b98d  3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e -> custom_build (fast-forward)
+origin_custom_build_after: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+tests_run_id: 42281577182
+tests_run_event: push
+tests_run_name: ClickHouse Kafka Connect Tests CI (.github/workflows/tests.yaml)
+tests_run_conclusion: success
+tests_run_job: ClickHouse latest Client version V2 tests: success
+tests_run_created_updated: 2026-11-06T19:39:42Z to 2026-11-06T19:45:31Z
+runs_on_m_at_first_read: 1
+runs_on_m_after_more_than_120s: 1 (total_count 1; no release.yaml run and no other workflow run on M')
+tag_v1_7_0_gg8_on_origin: none
+```
+
+Verdict: pass
+
+Notes. The release (U4) needs its own word G5. The tag v1.7.0_gg8 is created by the publish run.
 
