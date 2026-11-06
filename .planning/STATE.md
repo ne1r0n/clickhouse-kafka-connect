@@ -2,38 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.7.0_gg8
 milestone_name: Gap Closure, Upstream Tail & Release
-current_phase: 49
-status: completed
+status: Awaiting next milestone
 stopped_at: Phase 49 complete — all phases complete
-last_updated: "2026-11-06T21:28:30.366Z"
+last_updated: "2026-11-06T21:31:29.648Z"
 last_activity: 2026-11-06
-last_activity_desc: Phase 49 complete
-state_head: cbcdd8fee5b03421510181643aa45281f6d9272c
+last_activity_desc: Milestone v1.7.0_gg8 completed and archived
+state_head: 0391805c919b385c711c2ed69fa11c47a0016ebb
 progress:
   total_phases: 5
   completed_phases: 5
   total_plans: 25
   completed_plans: 25
   percent: 100
+current_phase: 49
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-04 after starting milestone v1.7.0_gg8)
+See: .planning/PROJECT.md (updated 2026-11-06 after completing milestone v1.7.0_gg8)
 
 **Core value:** Every behavior the fork adds on top of upstream is pinned by an automated test that passes against ClickHouse `latest` with client V2, so the fork can be changed or rebased without silently breaking production pipelines.
-**Current focus:** Phase 46
+**Current focus:** Planning the next milestone (none started)
 
 ## Current Position
 
-Phase: 49
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-11-06 — Phase 49 complete
-
-Progress: [██████████] 100%
+Phase: Milestone v1.7.0_gg8 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-06 — Milestone v1.7.0_gg8 completed and archived
 
 ## Performance Metrics
 
@@ -432,4 +430,6 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Plan Phase 45 with `/gsd-plan-phase 45` (`skip_discuss` is on). Before the merge, recheck upstream's tags (upstream's `VERSION` already reads `v1.7.1`).
+- Start the next milestone with `/gsd-new-milestone` (a fresh REQUIREMENTS.md is created there). The carried backlog is in `.planning/milestones/v1.7.0_gg8-MILESTONE-AUDIT.md` and the PROJECT.md Active list; none of it is scheduled.
+- Decision for the user, needs a push so it is never done by an agent on its own: the local `sync/v1.7.0` holds commits that are on no origin ref (the plan, review, evidence and milestone-close records made after the pushed tip `3d832375`, and FORK-DELTA's publication wording and evidence-path fixes). `origin/custom_build` (`3f09b98d`, the published `v1.7.0_gg8` merge) is not an ancestor of the local branch, so merge `origin/custom_build` into the local branch (never a rebase) before any push, and push only on the user's direct word.
+- Origin state at the close: `custom_build` `3f09b98d`; tags `v1.7.0_gg8` (`3f09b98d`) and `pre-v1.7.0_gg8` (`94834763`); no `sync/*` and no `scratch/*` branches; the milestone tag is local only.

@@ -1,5 +1,43 @@
 # Milestones
 
+## v1.7.0_gg8 Gap Closure, Upstream Tail & Release (Shipped: 2026-11-06)
+
+**Phases completed:** 5 phases (45–49), 25 plans, 50 tasks
+
+**Delivered:** `v1.7.0_gg8` is published on `custom_build`. It carries upstream's untagged tail (`9bed6f79` → `83808df9`: the slash-column describe fix and the record-context serialization failures, kept value-free), bounded insert phases on client V2 (a write-side deadline) and client V1 (a bounded response wait), `ClickHouseSinkTask.stop()` that reaches the proxy task's stop in a `finally`, the recorded decision that a `RetriableException` from `put` is redelivered without bound (FUT-05 closed with no validator), the Phase 37 dispositions as a 57-row ledger, and an independently reviewed rollout note of 22 labelled rows.
+
+**Stats:**
+
+- **Git range:** `94834763` (the `v1.7.0_gg7` release merge) → merge `3f09b98d` on `custom_build`, 302 commits since `94834763`.
+- **Timeline:** 2026-11-04 → 2026-11-06 (3 days), published and closed 2026-11-06.
+- **Files changed:** 305 since `94834763` (+35,830 / −441), mostly `.planning/`. 42 files are outside `.planning/` (+5,948 / −130); 6 files are in `src/main` (+428 / −72); 28 are in `src/test` (+5,172 / −25).
+- **Suite:** `testUnit` runs 2,325 tests with Docker unreachable. Two full runs on one pinned ClickHouse `latest` (26.10.3.7, one image digest) × client V2 ran 2,928 tests each, 0 failures, 18 named skips, equal test by test, on the default toolchain (Gradle 9.8.2, launcher JVM 21.0.12.1). `integrationTest` was not re-run.
+- **Requirements:** 26/26 complete. The milestone audit is `tech_debt`: requirements 26/26, phases 5/5, integration 8/9, flows 7/7 (a documentation-wording miss only).
+- **Published:** `v1.7.0_gg8` is the `--no-ff` merge `3f09b98d` (parents `94834763` and the scratch tip `3d832375`) on `custom_build`, with one green `tests.yaml` run (`42281577182`). A dry run from a scratch branch (`42280220884`) and the publish run (`42284002519`) both passed the archive compare under the 17-row allow-list (0 unallowed, 0 stale). The tag and the GitHub release were created by the publish run (author `github-actions[bot]`, one asset, sha256 `4c04595d…8b4453`); `pre-v1.7.0_gg8` (on `94834763`) is on origin; the scratch branch and the two `scratch/clt-07-*` branches were deleted from origin.
+
+**Closeout type:** `override_closeout`
+
+**Known verification overrides:** 0 newly acknowledged, 0 carried forward. The open-artifact audit was clear. All five phase verifications read `passed`, but `init.manager` marks each `stale` because later phases edited files an earlier verifier covered (FORK-DELTA, CHANGELOG, `fork-anchors.txt`, one summary); no covered file changed after its verification in a way that touches its findings. Decisions the user took that count as overrides: the document review ran five rounds (the user authorised rounds 4 and 5 and accepted the end state), so the two last fixes (WR-20, WR-21) were never read by a fresh reviewer; `integrationTest` was not re-run; JDK 21 launcher as the record of the two full suites.
+
+**Known gaps:** none against requirements. Carried as tech debt (see `v1.7.0_gg8-MILESTONE-AUDIT.md`):
+
+- **Published wording:** FORK-DELTA lines 5 and 318 described gg8 as unpublished (fixed in the close commit, local only until pushed).
+- **Behaviour limits, published knowingly open:** a progressing V2 insert is cut at the bound, so with `exactlyOnce=false` a retry can duplicate rows (accepted risk); a `RetriableException` from `put` is redelivered without bound and bypasses `errors.tolerance` and the DLQ (measured, FUT-05 closed by decision); the shipped help text of `clickhouseClientInsertTimeoutMs` lacks the `async=false` scope of the progress limit and states ClickHouse drops duplicates unconditionally (carried from gg7, pinned by a test, flagged in note row T9).
+- **Backlog:** `close(partitions)` has no `finally`; the JSON route wrapping of non-Jackson `IOException`s; the first-put matrix through `putDirect`; test-scope advisories P1–P16; the Confluent `7.9.1-ccs` question.
+- **Repository state:** the local `sync/v1.7.0` holds the plan, review and evidence commits made after the pushed tip `3d832375` and the close commits; they are on no origin ref, and `3f09b98d` is not an ancestor of the local branch. Pushing them needs a merge of `origin/custom_build` first (never a rebase), on the user's word. Upstream pull requests #861, #855 and #854 stay open; upstream's newest tag is still `v1.7.0`; the `main` nightly integration run stays red by inheritance.
+- **Authorization note:** the user ran no publication step themselves: the orchestrator ran U1 to U6 on the user's direct words, each recorded verbatim in `49-COMMAND-EVIDENCE.md` (E-21, E-23 to E-30).
+
+**Key accomplishments:**
+
+1. Upstream's tail (`83808df9`) landed as one mechanical merge behind a local rollback tag with a per-path checklist and an unedited tail gate; the two upstream tests it breaks were fixed by two minimal test edits, and the dependency set that ships (27 coordinates) was checked for open advisories with none found.
+2. Every serialization failure the writer lets through is value-free on message, cause chain, stack trace, DLQ headers and logs at DEBUG and above (a Jackson chain is rebuilt, on both the RowBinary and the JSON routes), with the retry classification unchanged, pinned by Docker-free cases that fail against upstream's wrapper.
+3. A client V2 insert that cannot send its body within `clickhouseClientInsertTimeoutMs` now fails retriably at the bound, and the three client V1 insert sites wait through a bounded `awaitInsertResponseV1`; the limits that remain were measured against a real ClickHouse and written into the help text and FORK-DELTA item 14.
+4. `ClickHouseSinkTask.stop()` stops the proxy task even when the delivery strategy's `stop()` throws (6 and 108 Docker-free pins), and the unbounded redelivery of retriable failures is pinned through `ProxySinkTask.put` and recorded as a limit; FUT-05 is closed with no validator.
+5. The Phase 37 leftovers each ended fixed in a commit or closed with a reason in a 57-row ledger (10 fixed, 47 closed), the unused public `ESCAPED_NEWLINE` moved out of production, and the gg6 and gg1 notes no longer cite planning identifiers.
+6. The release held: a note of 22 labelled rows reviewed in five fresh-context rounds (32 findings, all fixed), a 17-row exact allow-list proven in both polarities, two equal green suites, a green dry run, one green `tests.yaml` on the merge, and a publish run that created the tag and release.
+
+---
+
 ## v1.7.0_gg7-followup Follow-up Debt, Dependency Sweep & Document Cleanup (Shipped: 2026-11-03)
 
 **Phases completed:** 6 phases (39–44), 22 plans, 59 tasks
