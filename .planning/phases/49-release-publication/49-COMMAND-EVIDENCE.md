@@ -43,6 +43,8 @@
 | E-26 | RLS-05 | 49-05 | pass |
 | E-27 | RLS-05 | 49-05 | pass |
 | E-28 | RLS-05 | 49-05 | pass |
+| E-29 | RLS-05 | 49-05 | pass |
+| E-30 | RLS-06 | 49-05 | pass |
 
 ### E-01: Pre-flight, the tree-neutral merge of the gg7 release merge, the retag of pre-v1.7.0_gg8 and the tail gate on the merge
 
@@ -1429,4 +1431,36 @@ runs_triggered_by_the_tag_push: none seen 20 s after the push (newest runs are t
 Verdict: pass
 
 Notes. G6b (delete the sync/v1.7.0 branch on origin) and G7 (the two scratch branches, after the separate RLS-06 confirmation) are still to come, each its own word.
+
+### E-29: U5b the deletion of the throwaway branch sync/v1.7.0 on origin
+
+Backs: RLS-05 (clean-up of the rehearsal branch after the publication was read back).
+
+```text
+authorisation: orchestrator-run on the user's word: "Delete sync/v1.7.0 (Recommended)" (the user's own answer to the orchestrator, AskUserQuestion, 2026-11-06, G6b)
+pre_checks: sync/v1.7.0 on origin at 3d832375cd5c000879170ab9a7dd62f191a599c5, an ancestor of M' 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; custom_build on origin at M'
+command: git push origin --delete refs/heads/sync/v1.7.0
+push_output: - [deleted] sync/v1.7.0
+read_back: git ls-remote --heads origin 'sync/*' prints nothing; custom_build 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; v1.7.0_gg8 -> 3f09b98d; pre-v1.7.0_gg8 -> 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged)
+commits_unpublished_by_the_deletion: none (all reachable through custom_build)
+```
+
+Verdict: pass
+
+### E-30: U6 the deletion of the two scratch branches (RLS-06)
+
+Backs: RLS-06 (the two client-0.11.0 scratch branches leave origin after the user's separate confirmation).
+
+```text
+authorisation: orchestrator-run on the user's word: "Delete both scratch branches" (the user's own answer to the orchestrator, AskUserQuestion, 2026-11-06, G7: a separate question after the publication was read back, naming both branches and the command)
+pre_checks: scratch/clt-07-client-0.11.0 at de8c685b80d40b0a6e19338271e07b08ede84f3b and scratch/clt-07-prebump-0.9.6 at 939e899298c2f12dec2cfe1e69b1a6b53b4f511e on origin (unchanged since E-01); both ancestors of M' 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+command: git push origin --delete refs/heads/scratch/clt-07-client-0.11.0 refs/heads/scratch/clt-07-prebump-0.9.6
+push_output: - [deleted] scratch/clt-07-client-0.11.0; - [deleted] scratch/clt-07-prebump-0.9.6
+read_back: git ls-remote origin lists neither branch; origin branches are custom_build and main (main was there before and is untouched); custom_build 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; tags v1.7.0_gg8 and pre-v1.7.0_gg8 unchanged; latest release v1.7.0_gg8
+commits_lost: none (both tips are ancestors of custom_build)
+```
+
+Verdict: pass
+
+Notes. All origin writes of Phase 49 are done: the throwaway branch (E-23), the merge into custom_build (E-26), the publish run (E-27), the rollback tag (E-28) and the two deletions (E-29, E-30). E-15 to E-19 are the pending handoff records and stay pending by design.
 
