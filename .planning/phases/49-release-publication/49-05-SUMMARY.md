@@ -17,7 +17,7 @@ provides:
 affects: [phase-49-tail, milestone-close]
 
 requirements: [RLS-04, RLS-05, RLS-06]
-requirements-completed: [RLS-04]
+requirements-completed: [RLS-04, RLS-05, RLS-06]
 
 coverage:
   - id: D1
@@ -51,6 +51,7 @@ plan_head_after: f1c37c1bd6dacc12f419c536d1b83222701f59b4
 key-decisions:
   - "Eleven questions in the bundle, not the plan's ten: the release dry run U2 keeps its own word G3b (question 4) and the deletion of sync/v1.7.0 on origin gets its own question (11) and word G6b, as the orchestrator asked"
   - "requirements-completed lists RLS-04 only: RLS-05 and RLS-06 are pending and human-gated, so they are not copied from the plan's requirements array"
+  - "Orchestrator note after the user-gated tail: RLS-05 and RLS-06 are now complete (E-26 to E-30: the non-force --no-ff merge of the rehearsed tip, one green tests.yaml run, the publish run that created the tag and release, the rollback tag, and the two scratch-branch deletions on the user's separate confirmation); the frontmatter was updated then, so the milestone audit finds all 26 requirement IDs in a SUMMARY"
 
 duration: 14min
 completed: 2026-11-06
