@@ -41,6 +41,7 @@
 | E-24 | RLS-05 | 49-05 | pass |
 | E-25 | RLS-05 | 49-05 | pass |
 | E-26 | RLS-05 | 49-05 | pass |
+| E-27 | RLS-05 | 49-05 | pass |
 
 ### E-01: Pre-flight, the tree-neutral merge of the gg7 release merge, the retag of pre-v1.7.0_gg8 and the tail gate on the merge
 
@@ -1367,4 +1368,45 @@ tag_v1_7_0_gg8_on_origin: none
 Verdict: pass
 
 Notes. The release (U4) needs its own word G5. The tag v1.7.0_gg8 is created by the publish run.
+
+### E-27: U4 the publish run, the release and the tag read back
+
+Backs: RLS-05 (the publish run creates the tag and the GitHub release at the published SHA).
+
+```text
+authorisation: orchestrator-run on the user's word: "go for U4, dispatch the publish run" (the user's own message to the orchestrator, 2026-11-06, G5)
+pre_dispatch: custom_build 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; no v1.7.0_gg8 tag on origin or locally; no release.yaml run in progress; UTC date 2026-11-06 equals the CHANGELOG heading
+command: gh workflow run release.yaml -R ne1r0n/clickhouse-kafka-connect --ref custom_build (no dry_run input)
+run_id: 42284002519
+run_name: Release custom_build (publish)
+run_event: workflow_dispatch
+run_head_branch: custom_build
+run_head_sha: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e (equal to M')
+run_conclusion: success
+run_created_updated: 2026-11-06T19:56:22Z to 2026-11-06T19:58:35Z
+job: build_release (128120004750) success
+steps_success: Checkout code; Read version; Build and verify Confluent archive; Check archive; Select the baseline tag; Build the baseline archive from the previous tag; Compare the archive with the previous release; Upload the archive compare report; Check tests.yaml is green on this SHA; Check the release tag is absent; Publish release
+steps_skipped: Create draft release (dry run); Check the draft holds the archive (dry run); Check no tag exists for the draft (dry run); Delete draft release (dry run)
+notice_baseline: v1.7.0_gg8 is compared with v1.7.0_gg7 under .planning/scripts/confluent-archive-allowlist-v1.7.0_gg8.txt
+notice_compare: exit 0, 0 unallowed, 0 stale rows, baseline v1.7.0_gg7, allow-list .planning/scripts/confluent-archive-allowlist-v1.7.0_gg8.txt
+notice_tests_gate: successful tests.yaml runs on 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e: 1
+notice_release_tag_gate: tag v1.7.0_gg8 is absent (before the publish step)
+notice_archive: clickhouse-kafka-connect-v1.7.0_gg8.zip 13572306 bytes sha256=4c04595da17b247bfece9c2d6205d8f5364a067d538efb58276fbbf86c8b4453
+artifact: archive-compare-report, last line RESULT: PASS; 0 UNALLOWED or STALE-ROW lines; totals files-a 7512 files-b 7515 only-a 0 only-b 3 changed 14 same 7498
+release_tag_name: v1.7.0_gg8
+release_name: v1.7.0_gg8
+release_draft: false
+release_prerelease: false
+release_target_commitish: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+release_author: github-actions[bot]
+release_url: https://github.com/ne1r0n/clickhouse-kafka-connect/releases/tag/v1.7.0_gg8
+release_assets: exactly one: clickhouse-kafka-connect-v1.7.0_gg8.zip, 13572306 bytes, uploader github-actions[bot], digest sha256:4c04595da17b247bfece9c2d6205d8f5364a067d538efb58276fbbf86c8b4453 (equal to the archive notice and to the dry run E-24)
+tag_ref_on_origin: refs/tags/v1.7.0_gg8 -> 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e (a lightweight tag on M')
+drafts_left: none
+custom_build_after: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+```
+
+Verdict: pass
+
+Notes. v1.7.0_gg8 is published. Not yet done and each its own word: G6a (push of pre-v1.7.0_gg8), G6b (delete the sync/v1.7.0 branch), G7 (the separate RLS-06 confirmation, two scratch branches).
 
