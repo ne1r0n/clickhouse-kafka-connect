@@ -39,6 +39,7 @@
 | E-22 | RLS-01, RLS-05 | 49-05 | pass |
 | E-23 | RLS-05 | 49-05 | pass |
 | E-24 | RLS-05 | 49-05 | pass |
+| E-25 | RLS-05 | 49-05 | pass |
 
 ### E-01: Pre-flight, the tree-neutral merge of the gg7 release merge, the retag of pre-v1.7.0_gg8 and the tail gate on the merge
 
@@ -1310,4 +1311,34 @@ custom_build_after: 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged)
 Verdict: pass
 
 Notes. A green dry run is the dry-run half of RLS-05 only: it does not prove the Publish release step, the tag the workflow token creates, or the tests gate on M'.
+
+### E-25: The user's own publish word and the merge commit M', built after it, with its rollback rehearsal
+
+Backs: RLS-05 (G4: the user's own word, the local build of M', the rollback rehearsal on M' itself).
+
+```text
+user_word: "publish" (the user's own message to the orchestrator, 2026-11-06, received by the orchestrator, sent after the green dry run E-24)
+authorises: the build of M' (detached, local) and its push U3 only (bundle row G4)
+recheck_custom_build: 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged); left_right_count 0 303; sync_head 3d832375cd5c000879170ab9a7dd62f191a599c5; no gg8 or pre tags on origin; scratch tips de8c685b80d40b0a6e19338271e07b08ede84f3b and 939e899298c2f12dec2cfe1e69b1a6b53b4f511e
+recheck_upstream: newest tag v1.7.0; main 83808df9a0993cf49b2ceaa4633c782e550c0180; PRs 861 b62e0ae4, 855 ddabf28b, 854 69d1efc5 open, 788 bb4b4140 closed; origin_open_prs 0
+utc_date_vs_heading: 2026-11-06 equals the CHANGELOG heading date
+x0: 3d832375cd5c000879170ab9a7dd62f191a599c5 (ancestor of sync/v1.7.0; same-as-gated; date-only CHANGELOG diff 1 1; scripts-same-as-gated; merge message file unchanged since the bundle commit)
+m_prime: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+m_parents: 9483476322e0d331e81c5b92ac266a18f0f01450 3d832375cd5c000879170ab9a7dd62f191a599c5
+m_tree_equal_to_x0: yes
+m_subject: Merge sync/v1.7.0: release v1.7.0_gg8
+m_gsd_ws_arg: absent
+m_version: v1.7.0_gg8
+m_changelog_heading: # 1.7.0_gg8, 2026-11-06
+m_built_in: a detached worktree on 94834763, merge --no-ff -F the committed message file, removed afterwards; kept reachable by refs/gsd/release-m-v1.7.0_gg8; local custom_build ref (3a3a15a9) not moved
+m_on_origin_before_push: no
+rehearsal_command: bash 49-rehearse.sh at 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e <new dir>
+rehearsal_tail: mode=attr | block_extract=ok | block_sha256=2f30bd7d6b0109b22caaba63ff968a02f3f3eedfc11ec8ec4b46474012f67991 | rollback_exit=0 | rollback_output=ok | rollback_commit=ad56d06f74fe4155bcc2a5b8cdd4377e2ca4f003 | rollback_status_after=clean | rollback_version=v1.7.0_gg7 | rollback_note_absent=yes | rollback_tree_equals_tag=yes | revert_exit=0 | revert_restores_tree=yes | rehearsal_cleaned=yes | rehearsal: PASS
+rehearsal_result: rehearsal: PASS
+worktrees_after: one (the main tree); rollback-v1.7.0_gg8 branch absent
+```
+
+Verdict: pass
+
+Notes. Nothing was pushed at the time of this entry. U3 follows on the same word.
 
