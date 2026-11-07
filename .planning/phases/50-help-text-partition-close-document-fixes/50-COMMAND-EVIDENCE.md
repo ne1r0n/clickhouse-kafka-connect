@@ -20,7 +20,7 @@
 | E-03 | TMO-01, TMO-02 | 50-01 | pass |
 | E-04 | TMO-01, TMO-02 | 50-01 | pass |
 | E-05 | LIF-01 | 50-02 | pass |
-| E-06 | LIF-01 | 50-02 | pending (plan 50-02) |
+| E-06 | LIF-01 | 50-02 | pass |
 | E-07 | LIF-01, DOC-02 | 50-02 | pending (plan 50-02) |
 | E-08 | FIX-01, DOC-01, DOC-02, TMO-01, TMO-02, LIF-01 | 50-03 | pending (plan 50-03) |
 | E-09 | TMO-01, TMO-02, LIF-01, FIX-01 | 50-04 | pending (plan 50-04) |
@@ -320,5 +320,51 @@ expected_added_sha256: b4d61e6a38f2ba6d0a0424c5273628ee5780fcd2954572133bfa19f95
 The first case failed with `the delivery strategy must have been closed once ==> expected: <1> but was: <0>` and both buffered rows failed with `close must drop the records buffered for the closed partition ==> expected: <0> but was: <3>`; the DIRECT row passed because that strategy buffers nothing. The red exit of 1 is the expected Gradle result of three failing assertions. The seven expected added rows are the seven testcases of the five new methods (the parameterized method contributes three rows), listed in the dump order; `50-lif-expected-added.tsv` is committed while `ClickHouseSinkTask.java` still equals the base commit and the pin file is still uncommitted.
 
 Recorded 2026-11-07T18:30:30Z.
+
+Verdict: pass
+
+### E-06: close(partitions) fix commit: try/finally, pin green, scope, anchors
+
+Backs: LIF-01, ROADMAP Phase 50 criterion 2 (when the proxy task's partition removal throws inside `close(partitions)`, the delivery strategy's `close` still runs and the exception reaches the caller; the production diff is the try/finally only).
+
+```sh
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py apply .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json close_fix anchors_lif
+git diff --numstat -- src/main
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun --tests '*ClickHouseSinkTaskStopUnitTest*' > /tmp/gsd50/exec/green-lif.log 2>&1
+rm -rf /tmp/gsd50/exec/xml-lif-green && cp -R build/test-results/testUnit /tmp/gsd50/exec/xml-lif-green
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-lif-green --class .ClickHouseSinkTaskStopUnitTest tests=14 failures=0 errors=0
+shasum -a 256 src/test/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTaskStopUnitTest.java
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun --tests '*ProxySinkTaskStopUnitTest*' --tests '*SourcePlanningIdGuardUnitTest*' > /tmp/gsd50/exec/neighbours-lif.log 2>&1
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py same e212c3c6af0981596e6da9b54eb1e42b2cdd9387 .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json close_fix anchors_lif
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py anchors .planning/scripts/fork-anchors.txt --rows 225
+grep -cF -e '} finally {' src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java   # and the three other lines
+git worktree add --detach /tmp/gsd50/fmt HEAD   # copy each changed Java file in, run spotlessApply there, cmp, remove the worktree
+git add src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java src/test/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTaskStopUnitTest.java .planning/scripts/fork-anchors.txt
+git commit -F /tmp/gsd50/exec/msg-lif-fix.txt
+```
+
+```text
+fix_apply: OK apply: close_fix anchors_lif
+green_tests: 14
+green_failures: 0
+green_errors: 0
+test_sha256_unchanged: yes
+neighbours_failed: 0
+same_check: OK same: close_fix anchors_lif
+cst_numstat: 8 5
+anchors_mirror: rows=225 bad=0
+lif_finally_count: 2
+lif_removal_count: 1
+lif_strategy_close_count: 1
+lif_proxy_stop_count: 1
+fmt_cst: identical
+fmt_st: identical
+lif_fix_commit: 9ec75501e91ed12248afb0d933aa1e91b63c2b33
+```
+
+The pin ran green with a byte-identical test file (the sha256 equals the red run's) and the neighbour classes `ProxySinkTaskStopUnitTest` and `SourcePlanningIdGuardUnitTest` ran 24 cases green. The fix commit holds exactly `ClickHouseSinkTask.java` (8 added and 5 deleted lines: the proxy removal in a `try`, the strategy close in the `finally`, no `catch`, no comment), the pin and `fork-anchors.txt`.
+
+Recorded 2026-11-07T18:31:10Z.
 
 Verdict: pass
