@@ -1,20 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.7.0_gg8
-status: Awaiting next milestone
-stopped_at: Phase 49 complete — all phases complete
-last_updated: "2026-11-07T00:13:22.528Z"
-last_activity: 2026-11-06
-last_activity_desc: Milestone v1.7.0_gg8 completed and archived
-state_head: 6ee8df3c4d5ed4596c28d9576b2c54fd91d2c55d
+milestone: v1.7.0_gg9
+milestone_name: "#870 Fix Release"
+status: planning
+last_updated: "2026-11-07T12:37:21.507Z"
+last_activity: 2026-11-07
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 25
-  completed_plans: 25
-  percent: 100
-milestone_name: Gap Closure, Upstream Tail & Release
-current_phase: 49
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -28,10 +24,11 @@ See: .planning/PROJECT.md (updated 2026-11-06 after completing milestone v1.7.0_
 
 ## Current Position
 
-Phase: Milestone v1.7.0_gg8 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-07 - Completed quick task 261107-2v4: Fix #870 monotonic MySQL _version
+Status: Defining requirements
+Last activity: 2026-11-07 — Milestone v1.7.0_gg9 started
+
 
 ## Performance Metrics
 

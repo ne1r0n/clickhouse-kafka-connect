@@ -58,6 +58,16 @@ Every behavior the fork adds on top of upstream is pinned by an automated test t
 
 </details>
 
+## Current Milestone: v1.7.0_gg9 #870 Fix Release
+
+**Goal:** Publish `v1.7.0_gg9` carrying the monotonic MySQL `_version` fix (upstream #870, already committed in quick task 261107-2v4), plus the quick or critical debts left by `v1.7.0_gg8`. Kept short on purpose.
+
+**Target features:**
+- Release: `VERSION`, CHANGELOG, FORK-DELTA, merge `origin/custom_build` into `sync/v1.7.0` (never a rebase), push only on the user's word.
+- Quick gg8 debts: `clickhouseClientInsertTimeoutMs` help text (the `async=false` scope and the unconditional-dedup clause, V2 only), `close(partitions)` without `finally`, stale FORK-DELTA wording (INT-9 and five older planning identifiers), a fresh review of the WR-20/WR-21 fixes (`315f5de1`), `integrationTest` on the release tip.
+
+**Out of scope for this milestone:** everything about client V1 (it will be removed), backlog P1–P16, the Confluent `7.9.1-ccs` question, the red upstream-inherited nightly, the `keepFirst`/`putDirect`/JSON `IOException` backlog.
+
 ## Current State
 
 **Shipped:** `v1.7.0_gg8-closeout` (published 2026-11-06, closed the same day). It covered 5 phases (45–49), 25 plans, 50 tasks and 26/26 requirements. The milestone audit is `tech_debt` with no gaps: requirements 26/26, phases 5/5, integration 8/9, flows 7/7 (the one miss is stale publication wording in FORK-DELTA lines 5 and 318, a documentation miss). It closed as an `override_closeout`.
@@ -1119,4 +1129,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-06 after v1.7.0_gg8-closeout milestone*
+*Last updated: 2026-11-07 after starting milestone v1.7.0_gg9*
