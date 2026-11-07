@@ -26,7 +26,7 @@
 | E-09 | REL-02 | 51-03 | pass |
 | E-10 | REL-02 | 51-03 | pass |
 | E-11 | REL-02 | 51-03 | pass |
-| E-12 | REL-03 | 51-04 | pending (plan 51-04) |
+| E-12 | REL-03 | 51-04 | pass |
 | E-13 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-14 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-15 | REL-03 | 51-04 | pending (plan 51-04) |
@@ -670,5 +670,74 @@ go_decision: go
 Attempt 1 on the default toolchain (the OpenJ9 17 runtime) failed at once with the gg7 shape: the log shows `JVMCFRE199E bad major version 65.0 of class=java/lang/Object`, the runtime reading at most major version 61, so the test process never ran a case (Gradle: `Test process encountered an unexpected problem`); the cause beyond that log line was not investigated; it is an environment result, not a product failure. Attempt 2 added `-PjavaVersion=21`, ran 30 minutes 57 seconds and ended green: 55 passing cases of `ClickHouseSinkConnectorIntegrationTest`, no failure, no error. The nine skips are assumptions, not failures: `ClickHouseCloudTest` needs the cloud properties (unset), and `ExactlyOnceTest` skips its eight cases in its `@BeforeAll` (`Assumptions.assumeTrue(isCluster || isCloud, ...)`) because this run is a standalone ClickHouse with `CLICKHOUSE_CLUSTER_NAME` unset, so the exactly-once cluster cases did not run here; the research projected 55 tests with one skip and counted neither of those eight. Gradle's own summary line counts the same run as 56 tests; the XML dump (64 cases) is the count used here. The JVM choice for `integrationTest` (default OpenJ9 17 cannot run it, Java 21 can) is a bundle item for the user. Docker held six unrelated containers of the user's throughout; none was touched.
 
 Recorded 2026-11-07T22:53:24Z.
+
+Verdict: pass
+
+### E-12: Publication rehearsal on the gated tip: recheck 3, the merge message, the dry-run merge D and the rollback rehearsal in both modes
+
+Backs: REL-03 (the publication path rehearsed without a push), ROADMAP Phase 51 criterion 5, U-1, U-4, PL-5, PL-12.
+
+```sh
+git rev-parse HEAD
+git diff --quiet c931eac48954b827af66fdee08c24a44fec50154 7518036abe517e1647f28f820eb3019c9a1e41b9 -- . ':(exclude).planning'
+git diff --quiet c931eac48954b827af66fdee08c24a44fec50154 7518036abe517e1647f28f820eb3019c9a1e41b9 -- .planning/scripts
+python3 -I .planning/phases/51-review-release-publication/51-recheck.py > /tmp/gsd51/exec/recheck-3.txt
+git rev-list --count sync/v1.7.0 --not --remotes=origin
+git commit -F <message file> -- .planning/phases/51-review-release-publication/51-MERGE-MESSAGE.txt
+bash .planning/phases/51-review-release-publication/51-rehearse.sh merge 7518036abe517e1647f28f820eb3019c9a1e41b9 /tmp/gsd51/w/rehearse-attr .planning/phases/51-review-release-publication/51-MERGE-MESSAGE.txt
+MODE=plain bash .planning/phases/51-review-release-publication/51-rehearse.sh merge 7518036abe517e1647f28f820eb3019c9a1e41b9 /tmp/gsd51/w/rehearse-plain .planning/phases/51-review-release-publication/51-MERGE-MESSAGE.txt
+git diff -U0 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e HEAD -- CHANGELOG.md docs/FORK-DELTA.md
+python3 -I .planning/phases/51-review-release-publication/51-hygiene-check.py --strict .planning/phases/51-review-release-publication/51-MERGE-MESSAGE.txt
+docker run --rm --entrypoint clickhouse clickhouse/clickhouse-server:latest local --query 'SELECT version()'
+docker image inspect --format '{{index .RepoDigests 0}}' clickhouse/clickhouse-server:latest
+```
+
+```text
+rehearsed_tip: 7518036abe517e1647f28f820eb3019c9a1e41b9
+gated_head: c931eac48954b827af66fdee08c24a44fec50154
+tip_equals_gated_outside_planning: yes
+scripts_equal_gated: yes
+origin_custom_build_now: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+left_right_now: 0 81
+origin_sync_scratch_heads_now: none
+origin_release_tags_now: none
+local_release_tags_now: pre-v1.7.0_gg9
+upstream_newest_tag_now: v1.7.0
+upstream_main_now: 83808df9a0993cf49b2ceaa4633c782e550c0180
+upstream_prs_unchanged: yes
+upstream_issue_870_now: open 0
+origin_open_prs_now: none
+unpublished_commits_now: 81
+utc_today: 2026-11-07
+changelog_heading: # 1.7.0_gg9, Unreleased
+clickhouse_version_equal_suite: yes
+digest_equal_suite: yes
+merge_message_commit: 5d011d3eb563268a6c1095e30024bd4b2b67ce5f
+merge_message_subject: Merge sync/v1.7.0: release v1.7.0_gg9
+merge_message_last_line: Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+rehearsal_attr: rehearsal: PASS
+rehearsal_plain: rehearsal: PASS
+rehearsal_d_parents: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e 7518036abe517e1647f28f820eb3019c9a1e41b9
+rehearsal_d_tree_equal: yes
+rehearsal_d_subject: Merge sync/v1.7.0: release v1.7.0_gg9
+rehearsal_d_version: v1.7.0_gg9
+rehearsal_d_baseline: v1.7.0_gg8
+rehearsal_d_allowlist_present: yes
+rehearsal_d_rule_present: yes
+rehearsal_rollback_version: v1.7.0_gg8
+rehearsal_rollback_rule_present: no
+rehearsal_rollback_tree_equals_tag: yes
+rehearsal_gradlew_bat_trap: no
+rehearsal_revert_restores_tree: yes
+rehearsal_cleaned: yes
+worktrees_after: 1
+data_destroying_text: none
+rollback_statement_scope: consequence-only
+hygiene_message: clean
+```
+
+The rehearsed tip is the HEAD at the start of this plan (`7518036a`); it equals the gated head outside `.planning` and under `.planning/scripts`, so the only differences are evidence and records. Recheck 3 was read before the merge-message commit (it printed 80 unpublished commits; the live count after that commit is 81, and every later commit adds one, so the bundle and the U1 pre-checks read the count live). The upstream pull requests 861, 855 and 854 are open and 788 closed, all unmerged, as in E-01; the upstream issue 870 is still open with no comment (`upstream_issue_870_now`). The two dry-run merges `D` (one per mode) were built by `51-rehearse.sh` in throwaway detached worktrees, each with two parents (`3f09b98d` and the tip) and the tip's tree; the rollback to `pre-v1.7.0_gg9` left a tree equal to that tag with `VERSION` `v1.7.0_gg8` and the #870 rule gone, and a revert restored `D`'s tree. No `gradlew.bat` trap appeared in either mode. Both worktrees were removed by the script and `git worktree list` shows one entry; the dry-run commits are unreferenced objects, were never pushed and are never used again. The 71 lines the release adds to `CHANGELOG.md` and `docs/FORK-DELTA.md` state the `_version` consequence of a rollback and no command, and hold none of the data-destroying phrases. `SELECT version()` (26.10.3.7) and the image digest equal E-10's.
+
+Recorded 2026-11-07T22:57:09Z.
 
 Verdict: pass
