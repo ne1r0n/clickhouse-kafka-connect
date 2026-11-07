@@ -242,7 +242,7 @@ Phase gate: cache-busted `testUnit` with Docker unreachable, one `--rerun` full 
   4. *[live, Docker-free]* Three checks run on the frozen release tip. A cache-busted full `test` suite on ClickHouse `latest` × client V2 is green, with `SELECT version()` recorded and the #870 pins among the passing cases. `testUnit` passes with Docker unreachable. `integrationTest` runs on `latest` × V2 and is green, or each failure is attributed with evidence (REL-02).
   5. *[operator, CI]* The push happens only after the user gives explicit approval in their own words, directly to the orchestrator. The published SHA has exactly one `tests.yaml` run, and it is green (REL-03).
 
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans executed
 
 Plans:
 **Wave 1**
@@ -255,7 +255,7 @@ Plans:
 - [x] 51-03-PLAN.md — the gg9 allow-list generated last from the final tree (7 rows projected, three mutations); on the gated head: tail gate alone, clean generated version, `testUnit` with Docker unreachable, one cache-busted `test --rerun` on `latest` × V2 with the #870 pins among the passing cases, and `integrationTest` with the go decision (REL-02)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 51-04-PLAN.md — publication rehearsal without a push (merge message, dry-run merge D, rollback to `pre-v1.7.0_gg9` in both modes), approval bundle with one word per origin step, four handoffs, orchestrator runbook with the DATE step and contingencies, local close record; stops at the user's gate, the push tail stays orchestrator-owned (REL-03)
+- [x] 51-04-PLAN.md — publication rehearsal without a push (merge message, dry-run merge D, rollback to `pre-v1.7.0_gg9` in both modes), approval bundle with one word per origin step, four handoffs, orchestrator runbook with the DATE step and contingencies, local close record; stops at the user's gate, the push tail stays orchestrator-owned (REL-03)
 
 **Research flag**: Settle these at plan time. Each is the user's call, because no requirement names it:
 - The publication path. The gg5–gg8 recipe pushes the scratch branch, merges it into `custom_build` with `--no-ff`, and launches `release.yaml` to create the tag and the GitHub release. REL-03 names only the merge-in, the push and green CI. A publish run fails without `.planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt` (the release workflows' archive compare), so the allow-list would be generated last, from the final tree. A rollback tag `pre-v1.7.0_gg9` would follow the gg8 shape.
@@ -360,7 +360,7 @@ Each gate below is a blocking-human checkpoint. `mode: yolo`, `auto_advance: tru
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 50. Help Text, Partition Close & Document Fixes | v1.7.0_gg9 | 4/4 | Complete    | 2026-11-07 |
-| 51. Review, Release & Publication | v1.7.0_gg9 | 3/4 | In Progress | - |
+| 51. Review, Release & Publication | v1.7.0_gg9 | 4/4 | In Progress | - |
 
 ---
 *Roadmap reorganized at the `v1.7.0_gg8` close: 2026-11-06. Milestone `v1.7.0_gg9` phases 50-51 added: 2026-11-07.*

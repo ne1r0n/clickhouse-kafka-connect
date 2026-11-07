@@ -5,16 +5,16 @@ milestone_name: "#870 Fix Release"
 current_phase: 51
 current_phase_name: Review, Release & Publication
 status: executing
-stopped_at: Completed 51-03-PLAN.md
-last_updated: "2026-11-07T22:54:57.106Z"
+stopped_at: Completed 51-04-PLAN.md (local-complete; REL-03 pending the user's words)
+last_updated: "2026-11-07T23:06:25.780Z"
 last_activity: 2026-11-07
 last_activity_desc: Phase 51 execution started
-state_head: 2129835abff6c780a4e8fa438332f3fff7c41a4e
+state_head: 9a9ee402b9a7058bf880541df1eee8514a807ae9
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 8
-  completed_plans: 7
+  completed_plans: 8
   percent: 50
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg
 
 Phase: 51 (Review, Release & Publication) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Plan 51-04 complete; phase local-complete, NOT complete: REL-03 pending the user's direct words (orchestrator-inline tail)
 Last activity: 2026-11-07 — Phase 51 execution started
 
 Progress: [█████░░░░░] 50%
@@ -263,6 +263,7 @@ Progress: [█████░░░░░] 50%
 | Phase 50 P04 | 77 min | 2 tasks | 1 files |
 | Phase 51 P01 | 28 min | 3 tasks | 5 files |
 | Phase 51 P03 | 70 min | 3 tasks | 2 files |
+| Phase 51 P04 | 10min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -414,6 +415,7 @@ Measured at roadmap time (2026-11-07): `git rev-list --left-right --count origin
 - [Phase 51]: 51-01: no CHANGELOG release-identity bullet, because neither MBeanNameUnitTest nor ClientEndpointAndOptionsPinUnitTest reads the version constant
 - [Phase 51]: 51-01: FORK-DELTA test-tree row corrected to 114 byte-identical and 29 differing (DebeziumRecordConvertorTest now differs)
 - [Phase 51]: 51-03: gg9 allow-list has 8 rows (DebeziumRecordConvertor$1 synthetic switch map added to the projected 7); integrationTest green only on -PjavaVersion=21 (default OpenJ9 17 fails with class version 65); ExactlyOnceTest 8 cases skip on standalone ClickHouse
+- [Phase 51]: Plan 51-04: the tail's evidence numbering starts at E-19; the phase closes locally and REL-03 stays pending the user's direct words
 
 ### Pending Todos
 
@@ -458,8 +460,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-07T22:54:56.943Z
-Stopped at: Completed 51-03-PLAN.md
+Last session: 2026-11-07T23:06:25.619Z
+Stopped at: Completed 51-04-PLAN.md (local-complete; REL-03 pending the user's words)
 Resume file: None
 
 ## Operator Next Steps
