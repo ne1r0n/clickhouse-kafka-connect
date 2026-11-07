@@ -27,7 +27,7 @@
 | E-10 | REL-02 | 51-03 | pass |
 | E-11 | REL-02 | 51-03 | pass |
 | E-12 | REL-03 | 51-04 | pass |
-| E-13 | REL-03 | 51-04 | pending (plan 51-04) |
+| E-13 | REL-03 | 51-04 | pass |
 | E-14 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-15 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-16 | REL-03 | 51-04 | pending (plan 51-04) |
@@ -741,3 +741,111 @@ The rehearsed tip is the HEAD at the start of this plan (`7518036a`); it equals 
 Recorded 2026-11-07T22:57:09Z.
 
 Verdict: pass
+
+### E-13: The approval bundle, the handoffs and the runbook are written
+
+Backs: REL-03 (the plan set stops at the user's gate: one word per origin step, exact refspecs, nothing pushed), ROADMAP Phase 51 criterion 5, U-4, PL-1, PL-12.
+
+```sh
+python3 -I .planning/phases/51-review-release-publication/51-evidence-check.py get .planning/phases/51-review-release-publication/51-COMMAND-EVIDENCE.md E-09 gated_head
+grep -c 'G3b' .planning/phases/51-review-release-publication/51-APPROVAL-BUNDLE.md
+python3 -I -c '<question numbers 1 to 11 found at a line start of the bundle>' .planning/phases/51-review-release-publication/51-APPROVAL-BUNDLE.md
+tail -1 .planning/phases/51-review-release-publication/51-APPROVAL-BUNDLE.md
+cat <the four 51-USER-DISPATCH files> | grep -E '^git push'
+grep -qF 'refs/gsd/release-m-v1.7.0_gg9' .planning/phases/51-review-release-publication/51-ORCHESTRATOR-RUNBOOK.md
+python3 -I .planning/phases/51-review-release-publication/51-hygiene-check.py --strict <the bundle, the runbook and the four handoffs>
+git diff --name-only --diff-filter=AM -z 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e HEAD | xargs -0 python3 -I .planning/phases/51-review-release-publication/51-hygiene-check.py
+```
+
+```text
+bundle_gated_head: c931eac48954b827af66fdee08c24a44fec50154
+bundle_words: G3; G3b; G4; G5; G6a; G6b
+bundle_questions: 11
+bundle_ready_line: yes
+bundle_unpublished_commits: 81
+handoff_files: 4
+runbook_has_m_ref: yes
+push_commands: git push origin "${X0}:refs/heads/sync/v1.7.0"; git push origin "${M}:refs/heads/custom_build"; git push origin refs/tags/pre-v1.7.0_gg9; git push origin --delete refs/heads/sync/v1.7.0
+forbidden_flags_in_push_lines: none
+release_tag_pushed_by_hand: no
+hygiene_scan: clean
+known_default_hits: 9 default-mode hits in older text and plan-time files, none in the files this plan writes: 49-SECURITY.md:21; 49-SECURITY.md:109; 50-01-PLAN.md:138; 50-03-PLAN.md:90; 50-REVIEW.md:59; 51-RESEARCH.md:394; 51-RESEARCH.md:395; 51-REVIEW.md:99; docs/FORK-DELTA.md:47
+```
+
+The bundle names the gated head and the rehearsed tip, carries one word per origin step (G3 for U1, G3b for U2, G4 for the build of `M'` and U3, G5 for U4, G6a for U5a, G6b for U5b), asks eleven questions and ends with the line `Ready for the user's direct approval.` It carries the live count of what U1 publishes (81, `.planning` history included) and the two deviations of plan 51-03 as questions: `integrationTest` green only on `-PjavaVersion=21` (the default OpenJ9 17 toolchain fails with `JVMCFRE199E`), and 8 `ExactlyOnceTest` cases skipped on a standalone ClickHouse; the allow-list has 8 rows, not the 7 projected. The four handoffs hold exactly four `git push` lines, each with an exact refspec; none uses a force, tags, all or mirror option and none pushes `v1.7.0_gg9`. The runbook gives the DATE step, the build of `M'` on `3f09b98d` at `refs/gsd/release-m-v1.7.0_gg9` rehearsed with `51-rehearse.sh at`, GET-only read-backs, contingencies C-1 to C-8, the evidence sequence from E-19 and the executor boundary. The default-mode scan of the files added or modified since `3f09b98d` shows only the nine pattern false positives of older text and plan-time files listed above; every file this plan writes passes the strict scan.
+
+Recorded 2026-11-07T23:03:08Z.
+
+Verdict: pass
+
+### E-14: Handoff U1 and U2 (scratch push and dry run)
+
+Backs: REL-03
+
+```sh
+# written by plan 51-04, run by the orchestrator on the user's words G3 and G3b, or by the user:
+# .planning/phases/51-review-release-publication/51-USER-DISPATCH-1-SCRATCH-DRYRUN.md
+```
+
+```text
+status: pending
+handoff: 51-USER-DISPATCH-1-SCRATCH-DRYRUN.md
+```
+
+Recorded 2026-11-07T23:03:08Z.
+
+Verdict: pending (user's direct word, orchestrator-inline tail)
+
+### E-15: Handoff U3 (merge M' into custom_build)
+
+Backs: REL-03
+
+```sh
+# written by plan 51-04, run by the orchestrator on the user's word G4, or by the user:
+# .planning/phases/51-review-release-publication/51-USER-DISPATCH-2-CUSTOM-BUILD-PUSH.md
+```
+
+```text
+status: pending
+handoff: 51-USER-DISPATCH-2-CUSTOM-BUILD-PUSH.md
+```
+
+Recorded 2026-11-07T23:03:08Z.
+
+Verdict: pending (user's direct word, orchestrator-inline tail)
+
+### E-16: Handoff U4 (publish run)
+
+Backs: REL-03
+
+```sh
+# written by plan 51-04, run by the orchestrator on the user's word G5, or by the user:
+# .planning/phases/51-review-release-publication/51-USER-DISPATCH-3-PUBLISH.md
+```
+
+```text
+status: pending
+handoff: 51-USER-DISPATCH-3-PUBLISH.md
+```
+
+Recorded 2026-11-07T23:03:08Z.
+
+Verdict: pending (user's direct word, orchestrator-inline tail)
+
+### E-17: Handoff U5a and U5b (pre-tag push and scratch-branch deletion)
+
+Backs: REL-03
+
+```sh
+# written by plan 51-04, run by the orchestrator on the user's words G6a and G6b, or by the user:
+# .planning/phases/51-review-release-publication/51-USER-DISPATCH-4-PRETAG-CLEANUP.md
+```
+
+```text
+status: pending
+handoff: 51-USER-DISPATCH-4-PRETAG-CLEANUP.md
+```
+
+Recorded 2026-11-07T23:03:08Z.
+
+Verdict: pending (user's direct word, orchestrator-inline tail)
