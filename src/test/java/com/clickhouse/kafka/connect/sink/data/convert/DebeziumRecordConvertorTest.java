@@ -306,6 +306,52 @@ public class DebeziumRecordConvertorTest {
         assertEquals(BigInteger.ZERO, record.getJsonMap().get("_version").getObject());
     }
 
+    // --- MySQL binlog-coordinate _version (upstream #870) ---
+
+    private static Schema mysqlSourceSchema() {
+        return SchemaBuilder.struct().optional()
+                .field("file", Schema.OPTIONAL_STRING_SCHEMA)
+                .field("pos", Schema.OPTIONAL_INT64_SCHEMA)
+                .field("gtid", Schema.OPTIONAL_STRING_SCHEMA)
+                .build();
+    }
+
+    private static BigInteger mysqlVersion(String op, String file, Long pos, String gtid) {
+        Schema source = mysqlSourceSchema();
+        Schema row = rowSchema(SchemaBuilder.int32().name("id"));
+        Schema env = SchemaBuilder.struct().name("server.db.orders.Envelope")
+                .field("op", Schema.STRING_SCHEMA)
+                .field("before", row)
+                .field("after", row)
+                .field("source", source)
+                .build();
+        Struct sourceStruct = new Struct(source)
+                .put("file", file)
+                .put("pos", pos)
+                .put("gtid", gtid);
+        Struct envelope = new Struct(env)
+                .put("op", op)
+                .put("after", new Struct(row).put("id", 1))
+                .put("source", sourceStruct);
+
+        return (BigInteger) convert(envelope).getJsonMap().get("_version").getObject();
+    }
+
+    private static BigInteger binlogVersion(long fileSeq, long pos) {
+        return BigInteger.valueOf(fileSeq).shiftLeft(40).or(BigInteger.valueOf(pos));
+    }
+
+    @Test
+    @DisplayName("MySQL _version stays monotonic across a binlog rotation with GTIDs off (upstream #870)")
+    void version_mysqlBinlog_rotationGtidOff_isMonotonic() {
+        BigInteger beforeRotation = mysqlVersion("c", "binlog.000003", 1211L, null);
+        BigInteger afterRotation = mysqlVersion("c", "binlog.000004", 378L, null);
+
+        assertEquals(binlogVersion(3, 1211), beforeRotation);
+        assertEquals(binlogVersion(4, 378), afterRotation);
+        assertTrue(afterRotation.compareTo(beforeRotation) > 0);
+    }
+
     // ===========================================================================
     // Type conversions
     // ===========================================================================

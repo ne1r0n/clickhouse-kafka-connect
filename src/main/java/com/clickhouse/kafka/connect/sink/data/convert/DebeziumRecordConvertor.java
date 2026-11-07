@@ -33,7 +33,8 @@ import java.util.Map;
  *   op = "t"             → skip (truncate not supported)
  *
  * Injected columns:
- *   _version   UInt64  — source.lsn (PostgreSQL) or parsed source.gtid (MySQL)
+ *   _version   UInt64  — PostgreSQL lsn, then MySQL (binlog file seq << 40) | pos, then MySQL GTID seq,
+ *                        then MySQL pos, then the SQL Server commit_lsn/change_lsn pair
  *   is_deleted UInt8   — 0 for upserts, 1 for deletes
  *
  * Type conversions (mirrors Altinity ClickHouseDataTypeMapper):
@@ -56,8 +57,14 @@ public class DebeziumRecordConvertor extends RecordConvertor {
     private static final String FIELD_LSN        = "lsn";
     private static final String FIELD_GTID       = "gtid";
     private static final String FIELD_POS        = "pos";
+    private static final String FIELD_FILE       = "file";
     private static final String FIELD_CHANGE_LSN  = "change_lsn";   // SQL Server streaming
     private static final String FIELD_COMMIT_LSN  = "commit_lsn";   // SQL Server snapshot + streaming fallback
+
+    // MySQL binlog _version layout: (file sequence << BINLOG_POS_BITS) | pos, must stay below 2^64 (UInt64)
+    private static final int  BINLOG_POS_BITS      = 40;
+    private static final long BINLOG_POS_LIMIT     = 1L << BINLOG_POS_BITS;
+    private static final long BINLOG_FILE_SEQ_LIMIT = 1L << 24;
 
     private static final String OP_DELETE   = "d";
     private static final String OP_TRUNCATE = "t";
@@ -224,7 +231,8 @@ public class DebeziumRecordConvertor extends RecordConvertor {
 
     /**
      * Extracts the replication position from the Debezium source struct.
-     * Priority: PostgreSQL LSN → MySQL GTID sequence number → MySQL binlog pos.
+     * Priority: PostgreSQL lsn → MySQL (binlog file seq << 40) | pos → MySQL GTID seq →
+     * MySQL pos → SQL Server commit_lsn/change_lsn pair.
      */
     private BigInteger extractVersion(Struct envelope) {
         Struct source = envelope.getStruct(FIELD_SOURCE);
@@ -236,6 +244,15 @@ public class DebeziumRecordConvertor extends RecordConvertor {
             if (lsn instanceof Number) return BigInteger.valueOf(((Number) lsn).longValue());
         } catch (Exception e) {
             LOGGER.debug("Could not read source.lsn — not a PostgreSQL source or field absent: {}", e.getMessage());
+        }
+
+        // GTID seq and raw pos are not monotonic across binlog rotation or the snapshot-to-stream
+        // handover (upstream #870); file/pos are per-server, so a failover to another server is not covered.
+        try {
+            BigInteger binlogVersion = extractMySqlBinlogVersion(source);
+            if (binlogVersion != null) return binlogVersion;
+        } catch (Exception e) {
+            LOGGER.debug("Could not derive version from source.file/pos: {}", e.getMessage());
         }
 
         // MySQL: gtid = "uuid:N" — extract the sequence number N
@@ -285,5 +302,47 @@ public class DebeziumRecordConvertor extends RecordConvertor {
 
         LOGGER.warn("Could not extract version from Debezium source struct — defaulting to 0");
         return BigInteger.ZERO;
+    }
+
+    /**
+     * Packs the MySQL binlog coordinates as (file sequence << 40) | pos.
+     * Returns null when file/pos are absent, unparseable or out of range so the caller falls back.
+     */
+    private static BigInteger extractMySqlBinlogVersion(Struct source) {
+        // Schema lookup rather than get-and-catch: sources without a file field would otherwise
+        // throw a DataException per record.
+        if (source.schema().field(FIELD_FILE) == null || source.schema().field(FIELD_POS) == null) return null;
+
+        Object file = source.get(FIELD_FILE);
+        Object pos = source.get(FIELD_POS);
+        if (!(file instanceof String) || !(pos instanceof Number)) return null;
+
+        String fileName = (String) file;
+        int dot = fileName.lastIndexOf('.');
+        if (dot < 0 || dot == fileName.length() - 1) {
+            LOGGER.debug("source.file has no numeric suffix — falling back");
+            return null;
+        }
+        char first = fileName.charAt(dot + 1);
+        if (first < '0' || first > '9') {
+            LOGGER.debug("source.file suffix does not start with a digit — falling back");
+            return null;
+        }
+
+        long seq;
+        try {
+            seq = Long.parseLong(fileName, dot + 1, fileName.length(), 10);
+        } catch (NumberFormatException e) {
+            LOGGER.debug("source.file suffix is not a valid number — falling back");
+            return null;
+        }
+
+        long position = ((Number) pos).longValue();
+        if (seq < 0 || seq >= BINLOG_FILE_SEQ_LIMIT || position < 0 || position >= BINLOG_POS_LIMIT) {
+            LOGGER.debug("source.file sequence or source.pos out of packable range — falling back");
+            return null;
+        }
+
+        return BigInteger.valueOf(seq).shiftLeft(BINLOG_POS_BITS).or(BigInteger.valueOf(position));
     }
 }
