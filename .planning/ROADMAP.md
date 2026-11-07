@@ -179,7 +179,7 @@ Phase artifacts: `milestones/v1.7.0_gg8-phases/`
 
 **Criteria tags:** *[live]* needs Docker and ClickHouse `latest` × client V2. *[Docker-free]* runs under `testUnit` or as a build or static check with Docker unreachable. *[record]* is a committed evidence file or document whose content is checked. *[operator]* is a user action or decision, confirmed in the user's own words. *[CI]* is read from GitHub Actions.
 
-- [ ] **Phase 50: Help Text, Partition Close & Document Fixes** - The `clickhouseClientInsertTimeoutMs` help text states the client V2 progress-after-send limit with its `async=false` scope, and the condition under which ClickHouse drops a retried duplicate, pinned Docker-free. `close(partitions)` reaches the delivery strategy's cleanup in a `finally`, pinned red-first. CHANGELOG and FORK-DELTA describe the #870 fix with its upstream reference, describe `v1.7.0_gg8` as published, and carry no older planning identifier
+- [x] **Phase 50: Help Text, Partition Close & Document Fixes** - The `clickhouseClientInsertTimeoutMs` help text states the client V2 progress-after-send limit with its `async=false` scope, and the condition under which ClickHouse drops a retried duplicate, pinned Docker-free. `close(partitions)` reaches the delivery strategy's cleanup in a `finally`, pinned red-first. CHANGELOG and FORK-DELTA describe the #870 fix with its upstream reference, describe `v1.7.0_gg8` as published, and carry no older planning identifier (completed 2026-11-07)
 - [ ] **Phase 51: Review, Release & Publication** - `origin/custom_build` is merged into `sync/v1.7.0` (never a rebase). `VERSION` reads `v1.7.0_gg9`, with a dated CHANGELOG entry. A fresh reviewer reads the WR-20/WR-21 fixes and every gg9 change until a round finds nothing. The full suite and `integrationTest` pass on the release tip, and the push happens only on the user's explicit word, with CI green on the published SHA
 
 ## Phase Details
@@ -202,7 +202,7 @@ Phase artifacts: `milestones/v1.7.0_gg8-phases/`
   3. *[record, Docker-free]* An unreleased `1.7.0_gg9` CHANGELOG section and the FORK-DELTA Connector source row describe the monotonic MySQL `_version` fix with its upstream reference (issue #870) and its pin. The CHANGELOG bullet states what changes for a MySQL source with `debeziumCDCEnabled=true`. That includes the rollback consequence: after a rollback of the jar, later events lose to rows written with a `_version` at or above 2^40. Neither document names the quick task. `DebeziumRecordConvertorTest` passes on the phase tip with Docker unreachable (FIX-01; the release-tip run is part of Phase 51's REL-02).
   4. *[record]* FORK-DELTA line 5 and the release-history paragraph describe `v1.7.0_gg8` as published (2026-11-06, merge `3f09b98d`). The `v1.7.0_gg9` wording stays true after the push: no "not yet published", no future tense that publication would falsify, and no SHA of its own merge (DOC-01). An identifier scan of FORK-DELTA (the gg8 `49-id-scan.py` or its successor) finds none of the five older planning identifiers, and no new one (DOC-02).
 
-**Plans**: 4/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -346,7 +346,7 @@ Each gate below is a blocking-human checkpoint. `mode: yolo`, `auto_advance: tru
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 50. Help Text, Partition Close & Document Fixes | v1.7.0_gg9 | 4/4 | In Progress | - |
+| 50. Help Text, Partition Close & Document Fixes | v1.7.0_gg9 | 4/4 | Complete    | 2026-11-07 |
 | 51. Review, Release & Publication | v1.7.0_gg9 | 0/TBD | Not started | - |
 
 ---
