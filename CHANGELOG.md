@@ -17,12 +17,15 @@ of upstream.
   unchanged (GTID sequence, then `source.pos`, then SQL Server, then 0). Ordering across a failover to another MySQL
   server is not covered, because file names and positions are per server. Rollback: after deploy, new MySQL `_version`
   values for a binlog file sequence of at least 1 are at least 2^40, so after a rollback of the jar later events lose
-  to rows written with a `_version` at or above 2^40. Pinned by `DebeziumRecordConvertorTest`.
+  to rows written with a `_version` at or above 2^40. Pinned by `DebeziumRecordConvertorTest`: the packing rule, its
+  range guards, the fallback to the GTID sequence and to `source.pos`, and the PostgreSQL `lsn` precedence; the failover
+  and Rollback statements follow from the rule and are not pinned.
 * `ClickHouseSinkTask.close(partitions)` now runs the delivery strategy's `close` in a `finally`, so a partition removal
   in the proxy task that throws no longer skips it: with the at-least-once and exactly-once buffered strategies the
   records buffered for the closed partitions are still dropped, and the removal's exception still reaches the caller of
   `close(partitions)`. The case where both steps throw is not pinned. This closes the `close(partitions)` residual of
-  the `1.7.0_gg8` Known Issues. Pinned by `ClickHouseSinkTaskStopUnitTest`.
+  the `1.7.0_gg8` Known Issues. Pinned by `ClickHouseSinkTaskStopUnitTest`; the Known Issues reference is a note on the
+  previous release, not a pinned claim.
 
 ## Improvements
 
@@ -34,7 +37,7 @@ of upstream.
   deduplication log, a `ReplicatedMergeTree` table within its deduplication window or a `MergeTree` table with
   `non_replicated_deduplication_window` above 0 (the default is 0, and a `MergeTree` table without a window stores the
   retried batch a second time). Only the text changes: the type, default and validator of the setting are unchanged.
-  Pinned by `InsertTimeoutHelpTextPinUnitTest`.
+  Pinned by `InsertTimeoutHelpTextPinUnitTest`, except the parenthetical default of 0, which no case asserts.
 
 # 1.7.0_gg8, 2026-11-06
 
