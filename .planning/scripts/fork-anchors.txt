@@ -258,7 +258,7 @@ src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	wait f
 src/main/java/com/clickhouse/kafka/connect/sink/db/ClickHouseWriter.java	deadline.rearm();	1	TMO-03
 src/main/java/com/clickhouse/kafka/connect/sink/db/ClickHouseWriter.java	deadlineAwareWriter(	4	TMO-03
 # Phase 47 (v1.7.0_gg8): ClickHouseSinkTask.stop() runs the proxy task's stop in a finally after the delivery strategy's stop() (LIF-01); rows land in the commit that changes the code
-src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	} finally {	1	LIF-01
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	} finally {	2	LIF-01
 src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	this.proxySinkTask.stop();	1	LIF-01
 # Quick task 261107-2v4 (upstream #870): MySQL _version from binlog file sequence and pos in DebeziumRecordConvertor
 src/main/java/com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor.java	extractMySqlBinlogVersion	2	UP-870
@@ -267,3 +267,6 @@ src/main/java/com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConve
 src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	On client V2 with async=false (the default), an insert whose batch has been sent	1	TMO-01
 src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	ClickHouse drops the retried batch only when the target table keeps a deduplication log	1	TMO-02
 src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	and ClickHouse drops duplicates	0	TMO-02
+# Phase 50 (v1.7.0_gg9): ClickHouseSinkTask.close(partitions) runs the delivery strategy's close in a finally after the proxy task's partition removal (LIF-01); the finally row above moves 1 -> 2 (stop() and close()); rows land in the commit that changes the code
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	proxySinkTask.onPartitionRemoved(partitions);	1	LIF-01
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	deliveryStrategy.close(partitions);	1	LIF-01

@@ -160,11 +160,14 @@ public class ClickHouseSinkTask extends SinkTask {
     @Override
     public void close(Collection<TopicPartition> partitions) {
         LOGGER.debug("close: {}", partitions);
-        if (proxySinkTask != null) {
-            proxySinkTask.onPartitionRemoved(partitions);
-        }
-        if (deliveryStrategy != null) {
-            deliveryStrategy.close(partitions);
+        try {
+            if (proxySinkTask != null) {
+                proxySinkTask.onPartitionRemoved(partitions);
+            }
+        } finally {
+            if (deliveryStrategy != null) {
+                deliveryStrategy.close(partitions);
+            }
         }
     }
 
