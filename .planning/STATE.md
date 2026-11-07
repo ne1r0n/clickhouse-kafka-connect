@@ -4,17 +4,17 @@ milestone: v1.7.0_gg9
 milestone_name: "#870 Fix Release"
 current_phase: 50
 current_phase_name: Help Text, Partition Close & Document Fixes
-status: executing
-stopped_at: Completed 50-03-PLAN.md
-last_updated: "2026-11-07T18:37:01.803Z"
+status: verifying
+stopped_at: Completed 50-04-PLAN.md
+last_updated: "2026-11-07T19:55:26.892Z"
 last_activity: 2026-11-07
 last_activity_desc: Phase 50 execution started
-state_head: 3294178baf9dd95b1099dff8422c1e5f9830441a
+state_head: 9a864f6cef7b732c6d72c4b58021240973f1e84f
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg
 
 Phase: 50 (Help Text, Partition Close & Document Fixes) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-07 — Phase 50 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -259,6 +259,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 50 P01 | 23 min | 2 tasks | 5 files |
 | Phase 50 P02 | 4 min | 2 tasks | 6 files |
 | Phase 50 P03 | 3 min | 2 tasks | 3 files |
+| Phase 50 P04 | 77 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -405,6 +406,7 @@ Measured at roadmap time (2026-11-07): `git rev-list --left-right --count origin
 - [Phase 50]: ClickHouseSinkTask.close(partitions) runs the delivery strategy close in a finally after the partition removal, with no catch, so the removal exception still reaches the worker; the both-throw case is not pinned (50-02, LIF-01)
 - [Phase 50]: Plan 50-03: decision A-1 (five paragraphs only) applied literally; whole-file frozen id scan reads 660, requirement IDs outside the five paragraphs stay
 - [Phase 50]: Plan 50-03: the row 48 fork-anchors pointer was reworded with a context anchor because row 49 carries the same phrase and keeps its identifiers
+- [Phase 50]: Phase 50 gate: the tip bffaf2ad passes testUnit with Docker unreachable (2352, 2 skips) and the full suite on latest x V2 (2955, 18 named skips), each +12 testcases and none removed; the tail gate passes over every phase commit with anchor_rows=225; nothing pushed — Every gate was green on the first attempt, so no gap closure returned to an earlier plan; the invariants self-test (about 75 minutes) overlapped the Gradle runs, which read git objects only apart from the build directory
 
 ### Pending Todos
 
@@ -449,13 +451,13 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-07T18:37:01.777Z
-Stopped at: Completed 50-03-PLAN.md
+Last session: 2026-11-07T19:55:26.865Z
+Stopped at: Completed 50-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
-- Plan Phase 50 with `/gsd-plan-phase 50` (`skip_discuss` is on). Before planning, run a read-only `git fetch` and record whether `origin/custom_build` moved past `3f09b98d`.
+- Phase 50 is executed (4 of 4 plans, evidence E-01 to E-10 all pass, nothing pushed); verify it, then plan Phase 51 with the seven-item hand-off in E-10 of `50-COMMAND-EVIDENCE.md`. Before planning Phase 51, run a read-only `git fetch` and record whether `origin/custom_build` moved past `3f09b98d`.
 - Decide at Phase 51 plan time, because no requirement names it: the publication path (the gg8 recipe with a `--no-ff` merge into `custom_build`, a `release.yaml` publish run that creates the tag and release and needs `.planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt`, and a rollback tag `pre-v1.7.0_gg9`), and whether an operator note is wanted.
 - The push stays the user's decision, given directly to the orchestrator. It is scheduled as REL-03 in Phase 51, after the merge-in of `origin/custom_build` (never a rebase) and the gates on the frozen tip.
 - Origin state at the gg8 close: `custom_build` `3f09b98d`; tags `v1.7.0_gg8` (`3f09b98d`) and `pre-v1.7.0_gg8` (`94834763`); no `sync/*` and no `scratch/*` branches; the milestone tag is local only.

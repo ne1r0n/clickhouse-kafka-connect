@@ -8,21 +8,21 @@
 
 ### The #870 fix
 
-- [ ] **FIX-01**: The monotonic MySQL `_version` fix (upstream #870, quick task 261107-2v4) is described in CHANGELOG and FORK-DELTA with its upstream reference, and its pins pass on the release tip.
+- [x] **FIX-01**: The monotonic MySQL `_version` fix (upstream #870, quick task 261107-2v4) is described in CHANGELOG and FORK-DELTA with its upstream reference, and its pins pass on the release tip.
 
 ### Insert timeout help text (client V2 only)
 
-- [ ] **TMO-01**: The help text of `clickhouseClientInsertTimeoutMs` states the progress-after-send limit together with its `async=false` scope.
-- [ ] **TMO-02**: The help text no longer says ClickHouse drops duplicates unconditionally; it states the condition under which it does. A test pins both clauses.
+- [x] **TMO-01**: The help text of `clickhouseClientInsertTimeoutMs` states the progress-after-send limit together with its `async=false` scope.
+- [x] **TMO-02**: The help text no longer says ClickHouse drops duplicates unconditionally; it states the condition under which it does. A test pins both clauses.
 
 ### Lifecycle
 
-- [ ] **LIF-01**: `close(partitions)` reaches its cleanup in a `finally` when an earlier step throws, pinned by a Docker-free test.
+- [x] **LIF-01**: `close(partitions)` reaches its cleanup in a `finally` when an earlier step throws, pinned by a Docker-free test.
 
 ### Documents
 
-- [ ] **DOC-01**: FORK-DELTA lines 5 and 318 and the INT-9 wording describe `v1.7.0_gg8` as published and `v1.7.0_gg9` accurately.
-- [ ] **DOC-02**: The five FORK-DELTA lines that carry older planning identifiers are reworded without them.
+- [x] **DOC-01**: FORK-DELTA lines 5 and 318 and the INT-9 wording describe `v1.7.0_gg8` as published and `v1.7.0_gg9` accurately.
+- [x] **DOC-02**: The five FORK-DELTA lines that carry older planning identifiers are reworded without them.
 
 ### Review
 
@@ -51,12 +51,12 @@ Not scheduled: the `keepFirst` idiom in `stop()`, the first-put matrix through `
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FIX-01 | Phase 50 | Pending |
-| TMO-01 | Phase 50 | Pending |
-| TMO-02 | Phase 50 | Pending |
-| LIF-01 | Phase 50 | Pending |
-| DOC-01 | Phase 50 | Pending |
-| DOC-02 | Phase 50 | Pending |
+| FIX-01 | Phase 50 | Complete |
+| TMO-01 | Phase 50 | Complete |
+| TMO-02 | Phase 50 | Complete |
+| LIF-01 | Phase 50 | Complete |
+| DOC-01 | Phase 50 | Complete |
+| DOC-02 | Phase 50 | Complete |
 | REV-01 | Phase 51 | Pending |
 | REL-01 | Phase 51 | Pending |
 | REL-02 | Phase 51 | Pending |
