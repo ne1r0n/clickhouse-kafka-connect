@@ -22,7 +22,7 @@ findings:
   info: 2
   total: 6
 status: issues_found
-rounds: 1
+rounds: 2
 ---
 
 # Phase 51: Code Review Report
@@ -105,6 +105,49 @@ round: 1 findings: 6
 (l) Fail, because of WR-03. `VERSION` (`v1.7.0_gg9`), the `VERSION` row of `.planning/scripts/fork-anchors.txt`, the CHANGELOG heading and FORK-DELTA agree on the version; the rollback target `pre-v1.7.0_gg9` (local tag, `3f09b98d`, the published `v1.7.0_gg8` merge) agrees between FORK-DELTA and the evidence; the change set is the same three items in the CHANGELOG preamble, FORK-DELTA row 69 and item 13 and 14, and the release paragraph; the client scope (the progress-header limit is client V2 with `async=false`; the `_version` rule and `close(partitions)` are client-independent) agrees. FORK-DELTA item 14 still states the opposite of the help text on the `exactlyOnce=false` redelivery, and the gg8 note row T8 does the same for the old release.
 
 (m) Pass. No gg9 text says "not yet published" or "Unreleased" (apart from the CHANGELOG heading by rule), none names a SHA of the gg9 merge (the only SHA in the gg9 paragraph is `3f09b98d`, the published gg8 merge), and the release paragraph and line 5 use the form that stays true after the push ("the tree that `VERSION` names at the merge", "is published from `sync/v1.7.0` by a non-force merge"). The fork-anchors file reads 225 rows, each with its count recomputed against the working tree and none mismatched, including the `} finally {` row moved from 1 to 2 and the TMO and LIF rows added for this release.
+
+## Round 2
+
+reviewer_agent_id: a0b94d49fa9e08ae5
+
+Scope: `git diff 80972b13 HEAD -- CHANGELOG.md docs/FORK-DELTA.md`, which is three changed lines of `docs/FORK-DELTA.md` (row 69, item 13, item 14) and no change to `CHANGELOG.md`. No Critical or Warning finding. Each rewritten sentence was checked against the code or the Phase 50 evidence and matches it, and the document agrees with itself on the three points. The deferred round 1 findings (WR-01, IN-01, IN-02, WR-04) are not carried forward as new items, and no new finding was filed.
+
+Checks behind that result:
+
+- Round 1 WR-02 (item 13), resolved. The new clause reads "three of its cases, the strategy-close case and the AT_LEAST_ONCE_BUFFERED and EXACTLY_ONCE_BUFFERED rows of the shipped-strategy case, were red on the unchanged tree and green after the fix; the DIRECT row passes either way because that strategy buffers nothing". Phase 50 E-05 records `tests=14 failures=3` for `ClickHouseSinkTaskStopUnitTest` on the unchanged tree and expects exactly `proxyRemovalFailureStillClosesTheDeliveryStrategy` and `proxyRemovalFailureStillDropsTheBufferedRecordsOfEachShippedStrategy`; the test source has `Shipped.DIRECT` skip the buffered-record assertion (lines 335 and 370). Three failures, the named case plus the two buffered rows, equal the three the sentence names. The sentence after it ("The case where both the removal and the strategy's `close` throw is not pinned") is unchanged and still true.
+- Round 1 WR-03 (item 14), resolved. The sentence now reads "With `exactlyOnce=false` the redelivery inserts the batch again under the same `insert_deduplication_token` unless `ignorePartitionsWhenBatching=true` (then no token is sent), and the server drops it only when the table keeps a deduplication log; with `exactlyOnce=true` the retry reuses the token (read from the code)". `QueryIdentifier.getDeduplicationToken` returns null only for partition -1, which only the two-argument constructor sets, and `Processing.doInsert(List)` (line 88, called from `doLogic` line 146 inside the `!exactlyOnce && ignorePartitionsWhenBatching` branch) is its only user; every range insert (lines 62, 170 to 249) passes the offset range. The same item later says the server drops a retried batch only when the table keeps a deduplication log, and states the `v1.7.0_gg8` text said "drops duplicates". No other "a duplicate" outcome statement remains in item 14; the last occurrence is the re-open trigger "a duplicate traced to a timed-out insert", which is a trigger, not a claim. The `non_replicated_deduplication_window` default of 0 matches the help text at `ClickHouseSinkConfig.java:836-847` and the CHANGELOG improvement bullet, so item 14, the help text and the CHANGELOG bullet say the same thing and the gg9 CHANGELOG bullets do not contradict the rewritten item.
+- Round 1 WR-01 known limit (row 69). The added sentence quotes the string "injects _version (from source.lsn / gtid / change_lsn)", which is byte-for-byte the text at `ClickHouseSinkConfig.java:795`, and "does not mention the binlog file and position rule" is true. The string is the one place the fix is deferred; the sentence records it and states that the string was not changed in this release. FORK-DELTA, the CHANGELOG and `fork-anchors.txt` hold no row that counts the changed lines (the anchors file has no `docs/` or `.md` path), so no anchor count moves; the file still holds 225 rows. The sentence sits in the "why" column before "Fork-only: not upstream-merged. If upstream fixes it, drop this row", which stays coherent.
+- Document agreement. `pre-v1.7.0_gg9` and `Unreleased` each occur once in FORK-DELTA (unchanged), "not yet published" occurs 0 times, and the gate totals 2352, 2955 and 225 are unchanged. The CHANGELOG from the `# 1.7.0_gg8, 2026-11-06` line to the end still compares byte-identical to the `v1.7.0_gg8` tag.
+
+round: 2 findings: 0
+
+## Mandated confirmations (REV-01)
+
+(a) Pass, unchanged. `CHANGELOG.md` has no change since round 1, so every bullet is still read against its pin: the `_version` bullet by `DebeziumRecordConvertorTest` (packing rule with `BINLOG_POS_BITS = 40`, the 2^24 and 2^40 guards, the GTID and `source.pos` fallbacks, the PostgreSQL `lsn` precedence), the `close(partitions)` bullet by `ClickHouseSinkTaskStopUnitTest`, the help-text bullet by `InsertTimeoutHelpTextPinUnitTest` with the parenthetical default of 0 honestly excepted. Every `Pinned by` class exists. The closing statement that failover and Rollback "follow from the rule and are not pinned" is accurate.
+
+(b) Pass, unchanged. `extractMySqlBinlogVersion` is not touched by the round 2 commits. `(seq << BINLOG_POS_BITS) | pos` with 40 position bits and a file sequence below 2^24 packs at most `2^64 - 1`, and the row 69 text ("the sequence is below 2^24 and the position below 2^40, so the value fits UInt64") matches it. The Rollback consequence in row 69 (sequence of at least 1 gives at least 2^40) is untouched and correct.
+
+(c) Pass, unchanged. The row 69 order is still Postgres `lsn`, the binlog rule, the GTID sequence, `pos`, SQL Server, 0, the same as `extractVersion`, the CHANGELOG and the Javadocs.
+
+(d) Pass, and the round 1 qualification is lifted. FORK-DELTA item 13 now states the measured result of E-05 (three of 14 red on the unchanged tree: the strategy-close case and the AT_LEAST_ONCE_BUFFERED and EXACTLY_ONCE_BUFFERED rows; the DIRECT row passes either way), which equals the evidence and the test source. The `close(partitions)` code is `onPartitionRemoved` in a `try` and the strategy `close` in the `finally` (the file still holds 2 `} finally {` lines, equal to the fork-anchors row). The both-throw case is still stated as not pinned.
+
+(e) Pass, and the round 1 qualification on FORK-DELTA is lifted. Item 14 now agrees with the help text, `QueryIdentifier.getDeduplicationToken`, `Processing.doLogic` and `DedupTokenRetryLiveTest` on `insert_deduplication_token`: a token in every mode except `exactlyOnce=false` with `ignorePartitionsWhenBatching=true`, a drop only when the table keeps a deduplication log (`ReplicatedMergeTree` within its window, or `MergeTree` with `non_replicated_deduplication_window` above 0, which is 0 by default). The row 69 known limit quotes the help text of `debeziumCDCEnabled` exactly, and the remaining part of the round 1 residual (a `clickhouseSettings` value for `insert_deduplication_token` overrides the token) is still not contradicted by any text. The gg8 note row T8 remains the user's decision.
+
+(f) Pass, unchanged. The round 2 commits change the prose of three FORK-DELTA lines and no number: the gg8-to-HEAD counts (6 files, 384 and 34; 3 files, 80 and 18 in `src/main`; 3 files, 304 and 16 in `src/test`), the recount (29 byte-identical, 14 import-only, twenty modified, ten new, 30 with fork logic) and the gate totals 2352, 2955 and 225 are unaffected.
+
+(g) Pass, unchanged. FORK-DELTA still names `v1.7.0_gg9` in row 75, the recount row, the raw-numbers table, both commands, and the gg8-to-gg9 paragraph, and the release paragraph still names `pre-v1.7.0_gg9`. The `v1.7.0_gg8` clauses give its publication date and merge `3f09b98d`, and "not yet published" occurs 0 times.
+
+(h) Pass, unchanged. CHANGELOG line 1 reads `# 1.7.0_gg9, Unreleased` by rule, and the text from `# 1.7.0_gg8, 2026-11-06` to the end is byte-identical to `git show v1.7.0_gg8:CHANGELOG.md` (`cmp` clean). `git diff 80972b13 HEAD -- CHANGELOG.md` is empty.
+
+(i) Pass. The added text of the three round 2 lines contains no host, connector or deployment name and no new planning identifier; the quoted help-text string and the test names are code identifiers, and the identifier convention of the file (the 660 deliberate hits) is unchanged. No new hygiene hit is expected from the words added.
+
+(j) Pass, unchanged, with the WR-04 routing standing. `docs/ROLLOUT-v1.7.0_gg8.md` is untouched since 315f5de1, so WR-20 and WR-21 read as in round 1: WR-20 is true as written (the gg7 CHANGELOG records the residual as not measured only in its history sections), and WR-21 is accurate for the gg8 jar. The deferral of row T8 is the user's decision and is not re-filed.
+
+(k) Pass. No added line in any round 2 commit tells anyone to empty, truncate, wipe or drop a table or any data. Item 14 describes a timed-out insert that is not rolled back and a retried batch that the server drops only when the table keeps a deduplication log; neither is a data instruction.
+
+(l) Pass, which reverses the round 1 Fail. `VERSION` (`v1.7.0_gg9`), the `VERSION` row of `.planning/scripts/fork-anchors.txt`, the CHANGELOG heading and FORK-DELTA agree on the version; the rollback target `pre-v1.7.0_gg9` agrees between FORK-DELTA and the evidence; the change set is the same three items in the CHANGELOG preamble, FORK-DELTA row 69 and item 13 and 14, and the release paragraph; and FORK-DELTA item 14 no longer contradicts the help text or the CHANGELOG bullet on the `exactlyOnce=false` redelivery.
+
+(m) Pass, unchanged. No gg9 text says "not yet published" or "Unreleased" apart from the CHANGELOG heading by rule, none names a SHA of the gg9 merge, and the fork-anchors file still holds 225 rows (the round 2 commits touch only `docs/FORK-DELTA.md`, which has no anchor row).
 
 ---
 
