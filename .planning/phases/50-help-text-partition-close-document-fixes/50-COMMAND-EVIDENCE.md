@@ -19,7 +19,7 @@
 | E-02 | TMO-01, TMO-02 | 50-01 | pass |
 | E-03 | TMO-01, TMO-02 | 50-01 | pass |
 | E-04 | TMO-01, TMO-02 | 50-01 | pass |
-| E-05 | LIF-01 | 50-02 | pending (plan 50-02) |
+| E-05 | LIF-01 | 50-02 | pass |
 | E-06 | LIF-01 | 50-02 | pending (plan 50-02) |
 | E-07 | LIF-01, DOC-02 | 50-02 | pending (plan 50-02) |
 | E-08 | FIX-01, DOC-01, DOC-02, TMO-01, TMO-02, LIF-01 | 50-03 | pending (plan 50-03) |
@@ -262,5 +262,63 @@ id_guard_tests: 18
 The gate count is the E-01 baseline of 2340 plus the five expected rows; no JVM crash file was left in the repository root.
 
 Recorded 2026-11-07T18:25:41Z.
+
+Verdict: pass
+
+### E-05: close(partitions) pin red on the unchanged tree, and the expected added rows written down before the fix
+
+Backs: LIF-01, ROADMAP Phase 50 criterion 2 (the pin was seen red on the unchanged tree for the stated reason before any `src/main` edit).
+
+```sh
+git rev-parse HEAD
+git status --porcelain
+md5 -q .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py   # and the three other plan-time files
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py anchors .planning/scripts/fork-anchors.txt --rows 223
+grep -cF '} finally {' src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java
+git diff --name-only 6e0908283ada282fc2717d655d58ab99b91b1e6d HEAD -- src
+git diff --numstat -- src/test/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTaskStopUnitTest.java
+grep -nE '^import (static )?org\.mockito|@Tag|extends ClickHouseBase' src/test/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTaskStopUnitTest.java
+git diff --quiet e212c3c6af0981596e6da9b54eb1e42b2cdd9387 -- src/main
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun --tests '*ClickHouseSinkTaskStopUnitTest*' > /tmp/gsd50/exec/red-lif.log 2>&1
+rm -rf /tmp/gsd50/exec/xml-lif-red && cp -R build/test-results/testUnit /tmp/gsd50/exec/xml-lif-red
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py dump /tmp/gsd50/exec/xml-lif-red /tmp/gsd50/exec/status-lif-red.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-lif-red --class .ClickHouseSinkTaskStopUnitTest tests=14 failures=3 errors=0
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py failed /tmp/gsd50/exec/xml-lif-red --expect ClickHouseSinkTaskStopUnitTest#proxyRemovalFailureStillClosesTheDeliveryStrategy ClickHouseSinkTaskStopUnitTest#proxyRemovalFailureStillDropsTheBufferedRecordsOfEachShippedStrategy
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py count /tmp/gsd50/exec/status-lif-red.tsv .ClickHouseSinkTaskStopUnitTest FAIL   # and PASS
+grep -o 'type="[^"]*"' /tmp/gsd50/exec/xml-lif-red/*.xml | sort | uniq -c
+shasum -a 256 src/test/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTaskStopUnitTest.java
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py select /tmp/gsd50/exec/lif-all.tsv PASS /tmp/gsd50/exec/status-lif-red.tsv .ClickHouseSinkTaskStopUnitTest
+shasum -a 256 .planning/phases/50-help-text-partition-close-document-fixes/50-lif-expected-added.tsv
+```
+
+```text
+lif_base: e212c3c6af0981596e6da9b54eb1e42b2cdd9387
+dirty_paths: M .planning/state.json
+plan_files_md5_ok: yes
+anchors_mirror: rows=223 bad=0
+lif_finally_count: 1
+src_since_f1: none
+st_deleted_lines: 0
+st_mockito: none
+red_src_main_identical: yes
+red_docker_host: unix:///nonexistent.sock
+red_exit: 1
+red_tests: 14
+red_failures: 3
+red_errors: 0
+red_fail_rows: count=3
+red_pass_rows: count=11
+red_failed_names: ClickHouseSinkTaskStopUnitTest#proxyRemovalFailureStillClosesTheDeliveryStrategy, ClickHouseSinkTaskStopUnitTest#proxyRemovalFailureStillDropsTheBufferedRecordsOfEachShippedStrategy (the AT_LEAST_ONCE_BUFFERED and EXACTLY_ONCE_BUFFERED rows)
+red_failure_type: org.opentest4j.AssertionFailedError
+red_messages_ok: yes
+red_test_sha256: 5912f4fbb90e46f7bc5da524d9d09e672ed83f7ecd861733aefd11e9bb42929a
+expected_added_rows: 7
+expected_added_sha256: b4d61e6a38f2ba6d0a0424c5273628ee5780fcd2954572133bfa19f950231e3a
+```
+
+The first case failed with `the delivery strategy must have been closed once ==> expected: <1> but was: <0>` and both buffered rows failed with `close must drop the records buffered for the closed partition ==> expected: <0> but was: <3>`; the DIRECT row passed because that strategy buffers nothing. The red exit of 1 is the expected Gradle result of three failing assertions. The seven expected added rows are the seven testcases of the five new methods (the parameterized method contributes three rows), listed in the dump order; `50-lif-expected-added.tsv` is committed while `ClickHouseSinkTask.java` still equals the base commit and the pin file is still uncommitted.
+
+Recorded 2026-11-07T18:30:30Z.
 
 Verdict: pass
