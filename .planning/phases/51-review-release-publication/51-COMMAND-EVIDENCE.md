@@ -18,7 +18,7 @@
 | E-01 | REL-03 | 51-01 | pass |
 | E-02 | REL-01 | 51-01 | pass |
 | E-03 | REL-01 | 51-01 | pass |
-| E-04 | REL-01 | 51-01 | pending (plan 51-01) |
+| E-04 | REL-01 | 51-01 | pass |
 | E-05 | REV-01 | 51-02 | pending (plan 51-02) |
 | E-06 | REV-01 | 51-02 | pending (plan 51-02) |
 | E-07 | REV-01 | 51-02 | pending (plan 51-02) |
@@ -267,5 +267,84 @@ Claim audit, read from the test sources (the method or display name is the pin; 
 The #870 closing sentence names the fallback to the GTID sequence and to `source.pos` rather than "the previous rules", because the SQL Server and 0 steps of the chain are not pinned behind an unusable file (claim 7). The help-text pins check the text of the setting; the live behaviour of the ClickHouse side is evidenced by `DedupTokenRetryLiveTest` and is not asserted by the pin class. Neither `MBeanNameUnitTest` nor `ClientEndpointAndOptionsPinUnitTest` reads the version constant, so no release-identity bullet was added. The section names no planning identifier and states no fact about the release object; the heading keeps `Unreleased` until the orchestrator's one-line date commit before the first push.
 
 Recorded 2026-11-07T21:31:54Z.
+
+Verdict: pass
+
+### E-04: docs/FORK-DELTA.md final for gg9: row 75, the recount, the after-gg9 numbers and paragraph, the gate totals and the release paragraph
+
+Backs: REL-01 (FORK-DELTA final with the numbers measured once, PL-4, PL-11), U-2, T-51-05.
+
+```sh
+git diff --quiet bffaf2ad62fd7609959d786db64bf5ad557ed41d HEAD -- src build.gradle.kts gradle .github
+git diff --shortstat v1.7.0 HEAD -- src build.gradle.kts gradle .github | python3 -I .planning/phases/51-review-release-publication/51-doc-check.py shortstat
+git diff --shortstat v1.7.0 HEAD -- src/main | python3 -I .planning/phases/51-review-release-publication/51-doc-check.py shortstat
+git diff --shortstat v1.7.0_gg8 HEAD -- src build.gradle.kts gradle .github
+git diff --shortstat v1.7.0_gg8 HEAD -- src/main
+git diff --shortstat v1.7.0_gg8 HEAD -- src/test
+git diff --shortstat v1.7.0_gg8 HEAD -- gradle build.gradle.kts .github src/testFixtures src/integrationTest
+git diff --shortstat v1.7.0_gg8 HEAD -- <each of DebeziumRecordConvertor.java, ClickHouseSinkConfig.java, ClickHouseSinkTask.java>
+python3 -I .planning/phases/51-review-release-publication/51-fd-recount.py v1.7.0_gg8 HEAD
+git diff --quiet v1.7.0 v1.7.0_gg8 -- <DebeziumRecordConvertor.java>
+git diff --quiet v1.7.0 HEAD -- <DebeziumRecordConvertor.java>
+python3 -I .planning/phases/51-review-release-publication/51-evidence-check.py get .planning/phases/50-help-text-partition-close-document-fixes/50-COMMAND-EVIDENCE.md E-09 <each gate key>
+python3 -I .planning/phases/51-review-release-publication/51-id-scan.py HEAD docs/FORK-DELTA.md
+python3 -I .planning/phases/51-review-release-publication/51-path-check.py HEAD docs/FORK-DELTA.md
+python3 -I - <<'PY'   # the test-tree basis: the 143 test-tree files upstream added or changed between v1.2.9 and v1.7.0, byte-identical at each tip
+git diff --name-only --diff-filter=AM v1.2.9 v1.7.0 -- src/test src/integrationTest src/testFixtures
+PY
+python3 -I .planning/phases/51-review-release-publication/51-doc-check.py numbers docs/FORK-DELTA.md 'after gg9: `v1.7.0` to `v1.7.0_gg9`' --wider "366 48361 1288" --narrow "44 3656 349"
+python3 -I .planning/phases/51-review-release-publication/51-doc-check.py numbers docs/FORK-DELTA.md 'after gg8: `v1.7.0` to `v1.7.0_gg8`' --wider "364 47983 1260" --narrow "43 3578 333"
+python3 -I .planning/phases/51-review-release-publication/51-fd-recount.py --expect identical=29 import_only=14 modified=20 new=10 differ=44 -- HEAD
+python3 -I .planning/phases/51-review-release-publication/51-doc-check.py links docs/FORK-DELTA.md CHANGELOG.md
+git add docs/FORK-DELTA.md && git commit -F /tmp/gsd51/exec/msg-fd.txt
+python3 -I .planning/phases/51-review-release-publication/51-id-scan.py 7830d1549f5e319c3d7152ced42384e6e1d8c210 docs/FORK-DELTA.md
+python3 -I .planning/phases/51-review-release-publication/51-path-check.py 7830d1549f5e319c3d7152ced42384e6e1d8c210 docs/FORK-DELTA.md
+python3 -I .planning/phases/51-review-release-publication/51-hygiene-check.py --strict /tmp/gsd51/exec/fd-added.txt
+```
+
+```text
+scope_unchanged_since_phase50: yes
+shortstat_wider: 366 48361 1288
+shortstat_main: 44 3656 349
+shortstat_wider_since_gg8: 6 384 34
+shortstat_main_since_gg8: 3 80 18
+shortstat_test_since_gg8: 3 304 16
+scopes_empty_since_gg8: yes
+shortstat_files_since_gg8: DebeziumRecordConvertor 68/11; ClickHouseSinkConfig 4/2; ClickHouseSinkTask 8/5
+recount_gg8: present=63 identical=30 import_only=14 modified=19 new=10 deleted=0 differ=43
+recount_tip: present=63 identical=29 import_only=14 modified=20 new=10 deleted=0 differ=44
+moved_file: DebeziumRecordConvertor
+gate_totals_source: 50-COMMAND-EVIDENCE.md E-09 (the Phase 50 gate head, the same sources and tests)
+gate_testunit_tests: 2352
+gate_testunit_skipped: 2
+gate_suite_tests: 2955
+gate_suite_skipped: 18
+gate_skips: OK skips: named=7 state_mismatch_cases=11 unexpected=0
+gate_testunit_total: 2352
+gate_suite_total: 2955
+anchor_rows: 225
+fd_ids_before: ids: hits=660
+fd_paths_before: paths: candidates=99 resolved=71 abbreviated=20 abbreviated_unique=20 placeholders=2 by_design=6 unresolved=0
+test_tree_row_check: changed: of the 143 test-tree files the row counts, 115 were byte-identical at v1.7.0_gg8 and 114 are at HEAD, because DebeziumRecordConvertorTest now differs; the row reads 114 byte-identical, 29 that differ and lists the file among the last seven
+test_tree_moved_file: DebeziumRecordConvertorTest
+line5_check: unchanged
+fd_numbers_check: OK numbers: label 'after gg9: `v1.7.0` to `v1.7.0_gg9`'
+fd_gg8_rows_kept: yes
+fd_row75_check: yes
+fd_recount_check: yes
+fd_totals_check: yes
+fd_ids_after: ids: hits=660
+fd_paths_after: paths: candidates=99 resolved=71 abbreviated=20 abbreviated_unique=20 placeholders=2 by_design=6 unresolved=0
+links_ok: yes
+hygiene_scan_added_lines: clean
+secrets_scan: clean
+scope_after: docs/FORK-DELTA.md
+fd_commit: 7830d1549f5e319c3d7152ced42384e6e1d8c210
+fd_commit_files: docs/FORK-DELTA.md
+```
+
+Every measured value equals its planning value, so nothing was forced. The test-tree row was not on the plan's list of stale places; its basis (the 143 files that upstream added or changed between `v1.2.9` and `v1.7.0` and that still exist at `v1.7.0`) showed one more file that differs from upstream since the gg8 tag, `DebeziumRecordConvertorTest`, so the row was corrected in the same commit (114 byte-identical and 29 that differ, the file listed with the last seven). The `src/main` row, the raw-numbers intro, both tables, the command block, the gg8-to-gg9 paragraph, the recount paragraph, the totals sentence and the gg9 release paragraph carry the gg9 values; the gg9 release paragraph names no date and no SHA of the gg9 merge, only the published merge `3f09b98d` and the tag `pre-v1.7.0_gg9`. The totals sentence uses the Phase 50 gate totals because the sources and tests are unchanged since that gate head; plan 51-03 requires its gates to equal them. Line 5 reads correctly for gg9.
+
+Recorded 2026-11-07T21:34:33Z.
 
 Verdict: pass
