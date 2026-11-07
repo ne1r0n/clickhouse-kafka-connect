@@ -263,3 +263,7 @@ src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	this.pro
 # Quick task 261107-2v4 (upstream #870): MySQL _version from binlog file sequence and pos in DebeziumRecordConvertor
 src/main/java/com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor.java	extractMySqlBinlogVersion	2	UP-870
 src/main/java/com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor.java	private static final int  BINLOG_POS_BITS      = 40;	1	UP-870
+# Phase 50 (v1.7.0_gg9): the clickhouseClientInsertTimeoutMs help text scopes the client V2 progress limit to async=false (TMO-01) and names the condition under which ClickHouse drops a retried batch (TMO-02); the 0 row pins that the unconditional duplicate wording stays gone; rows land in the commit that changes the text
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	On client V2 with async=false (the default), an insert whose batch has been sent	1	TMO-01
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	ClickHouse drops the retried batch only when the target table keeps a deduplication log	1	TMO-02
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	and ClickHouse drops duplicates	0	TMO-02

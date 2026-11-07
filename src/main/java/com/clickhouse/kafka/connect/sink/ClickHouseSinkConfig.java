@@ -840,7 +840,9 @@ public class ClickHouseSinkConfig {
                 ConfigDef.Importance.LOW,
                 "Time limit in milliseconds for the phases of one ClickHouse insert listed below; when it is exceeded " +
                         "the connector fails the batch with a RetriableException, so the Connect framework retries it; " +
-                        "in exactly-once mode the retry reuses insert_deduplication_token and ClickHouse drops duplicates. " +
+                        "the retry reuses insert_deduplication_token (no token is sent with exactlyOnce=false and ignorePartitionsWhenBatching=true), and ClickHouse drops the retried batch only when the target table keeps a deduplication log: " +
+                        "a ReplicatedMergeTree table within replicated_deduplication_window and replicated_deduplication_window_seconds, or a MergeTree table with non_replicated_deduplication_window above 0 " +
+                        "(the default is 0, and a MergeTree table without a window stores the retried batch a second time). " +
                         "What it bounds. On client V2 (client_version=V2): a server that stops answering, as an " +
                         "inactivity limit that restarts on every byte received; and the sending of the batch, " +
                         "serialization included, which must finish within this time (again for each attempt when the " +
@@ -855,7 +857,7 @@ public class ClickHouseSinkConfig {
                         "A server that stays quiet is also ended by the client library's own 30 s inactivity limit, so a " +
                         "value above 30000 ms does not let a quiet insert run longer; name socket_timeout in " +
                         "jdbcConnectionProperties to change that limit, which also removes this setting's bound. " +
-                        "What it does not bound. On client V2, an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end. " +
+                        "What it does not bound. On client V2 with async=false (the default), an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end. " +
                         "Requests that are not inserts (DESCRIBE, table refresh, version query, ping, ALTER, Keeper " +
                         "state reads and writes) have no connector limit: on client V2 they wait without limit, except " +
                         "the Keeper state read, which always uses client V1; on client V1 each attempt ends at the client " +
