@@ -18,7 +18,7 @@
 | E-01 | TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02 | 50-01 | pass |
 | E-02 | TMO-01, TMO-02 | 50-01 | pass |
 | E-03 | TMO-01, TMO-02 | 50-01 | pass |
-| E-04 | TMO-01, TMO-02 | 50-01 | pending (plan 50-01) |
+| E-04 | TMO-01, TMO-02 | 50-01 | pass |
 | E-05 | LIF-01 | 50-02 | pending (plan 50-02) |
 | E-06 | LIF-01 | 50-02 | pending (plan 50-02) |
 | E-07 | LIF-01, DOC-02 | 50-02 | pending (plan 50-02) |
@@ -226,5 +226,41 @@ tmo_fix_commit: 6e0908283ada282fc2717d655d58ab99b91b1e6d
 `fmt_cfg` is `preexisting`: Spotless rewrites `ClickHouseSinkConfig.java` at the base commit as well, and what it moves is the import block (static import placement) on lines this fix does not touch; the formatted copy of the fixed file differs from the formatted base copy only on the three replaced documentation-string lines and their neighbours, so no line this fix changed is rewritten and the main-tree file was kept as committed. The fix commit holds exactly the config file, the pin and the anchors file.
 
 Recorded 2026-11-07T18:24:41Z.
+
+Verdict: pass
+
+### E-04: Help-text fix gate: testUnit with Docker unreachable and the per-testcase delta
+
+Backs: TMO-01, TMO-02, ROADMAP Phase 50 criterion 1 (the fix is gated on its own tree: nothing was lost and exactly the five planned testcases were added).
+
+```sh
+git merge-base --is-ancestor 6e0908283ada282fc2717d655d58ab99b91b1e6d HEAD
+git diff --quiet 6e0908283ada282fc2717d655d58ab99b91b1e6d HEAD -- src
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun > /tmp/gsd50/exec/testunit-tmo-gate.log 2>&1
+rm -rf /tmp/gsd50/exec/xml-tmo-gate-testunit && cp -R build/test-results/testUnit /tmp/gsd50/exec/xml-tmo-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py dump /tmp/gsd50/exec/xml-tmo-gate-testunit /tmp/gsd50/exec/status-tmo-gate-testunit.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-tmo-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py failed /tmp/gsd50/exec/xml-tmo-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py delta /tmp/gsd50/exec/status-base-testunit.tsv /tmp/gsd50/exec/status-tmo-gate-testunit.tsv .planning/phases/50-help-text-partition-close-document-fixes/50-tmo-expected-added.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-tmo-gate-testunit --class .InsertTimeoutHelpTextPinUnitTest   # and the three other classes
+```
+
+```text
+gate_testunit_exit: 0
+gate_testunit_tests: 2345
+gate_testunit_failures: 0
+gate_testunit_errors: 0
+gate_testunit_skipped: 2
+tmo_delta: delta: removed=0 added=5 expected=5 match=yes
+tmo_pin_tests: 32
+stop_pin_tests: 7
+debezium_tests: 37
+id_guard_tests: 18
+```
+
+The gate count is the E-01 baseline of 2340 plus the five expected rows; no JVM crash file was left in the repository root.
+
+Recorded 2026-11-07T18:25:41Z.
 
 Verdict: pass
