@@ -24,7 +24,7 @@
 | E-07 | LIF-01, DOC-02 | 50-02 | pass |
 | E-08 | FIX-01, DOC-01, DOC-02, TMO-01, TMO-02, LIF-01 | 50-03 | pass |
 | E-09 | TMO-01, TMO-02, LIF-01, FIX-01 | 50-04 | pass |
-| E-10 | TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02 | 50-04 | pending (plan 50-04) |
+| E-10 | TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02 | 50-04 | pass |
 
 ### E-01: Pre-flight and baseline on the untouched base
 
@@ -561,5 +561,65 @@ jvm_crash: no
 Both counts are the E-01 baseline plus the twelve expected rows (2340 plus 12 for testUnit, 2943 plus 12 for the suite); each delta against the E-01 dump removes nothing and adds exactly the five help-text rows and the seven `close(partitions)` rows. The server version and the image digest equal the E-01 values, so the baseline and the gate ran against the same ClickHouse image. The invariants self-test ran once before the gate and ended `selftest: no failures` (16 cases, all PASS); the tail gate ran in the background over the range to the gate head and is collected in E-10. Both Gradle runs passed on the first attempt: no hung worker, no JVM crash file in the repository root, no re-run. The self-test, the tail gate and the Gradle runs overlapped in time; all read git objects only apart from the build directory.
 
 Recorded 2026-11-07T19:53:00Z.
+
+Verdict: pass
+
+### E-10: Anchors invariant, document scans, scope, nothing pushed, Phase 51 hand-off
+
+Backs: TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02, ROADMAP Phase 50 gate and criteria 1 to 4 (the anchors invariant holds at every commit of the phase, the documents scan as planned, the scope is exactly the planned files, nothing was pushed, and Phase 51 has its hand-off).
+
+```sh
+grep -E '^(invariants:|tg_exit=)' /tmp/gsd50/exec/tail-gate.log   # the standing tail gate started for E-09, over 12e2cf17cca9f5b17917dd9aceaa38b44f3f8b10..<G>
+git diff --name-only <G> HEAD
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py anchors .planning/scripts/fork-anchors.txt --rows 225
+python3 -I .planning/milestones/v1.7.0_gg8-phases/49-release-publication/49-id-scan.py <G> docs/FORK-DELTA.md
+python3 -I .planning/milestones/v1.7.0_gg8-phases/49-release-publication/49-id-scan.py <G> CHANGELOG.md
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py ids <B0> <G>
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py check .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json help_text pin anchors_tmo close_fix anchors_lif fd_item13 fd_line39 fd_line5 fd_line69 fd_item14 fd_gg9 changelog_gg9
+git diff --name-only <B0> <G> -- src
+git diff --name-only <B0> <G> -- build.gradle.kts gradle .github VERSION
+cat VERSION
+git fetch origin
+git rev-parse origin/custom_build
+git log --format=%h 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e..origin/custom_build
+git ls-remote origin refs/heads/sync/v1.7.0
+git ls-remote --tags origin 'refs/tags/v1.7.0_gg9*'
+git branch -r --contains <G>
+```
+
+```text
+tail_gate_line: invariants: provenance_paths=11 anchor_commits=326 anchor_rows=225 marker_commits=344 anchor_exempt=0 result=PASS
+tail_gate_exit: 0
+tail_gate_range: 12e2cf17..bffaf2ad
+after_gate_head_paths: evidence-only
+anchors_mirror: rows=225 bad=0
+fd_ids_g: ids: hits=660
+cl_ids_g: ids: hits=0
+ids_check_g: OK ids
+docs_check_g: OK check: help_text pin anchors_tmo close_fix anchors_lif fd_item13 fd_line39 fd_line5 fd_line69 fd_item14 fd_gg9 changelog_gg9
+src_scope: src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java src/test/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTaskStopUnitTest.java src/test/java/com/clickhouse/kafka/connect/sink/InsertTimeoutHelpTextPinUnitTest.java
+build_scope: none
+version_file: v1.7.0_gg8
+origin_custom_build_now: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+origin_moved_since_e01: no
+origin_sync_branch: absent
+origin_gg9_tag: absent
+gate_head_on_origin: no
+handoff_items: 7
+```
+
+The tail gate walked every commit of the range from the tail-3 merge to the gate head (326 commits carried the anchors file, 344 carried the marker check) with the unedited script, and the anchors file read 225 rows at the range end, so each count that a phase commit changed was changed in the same commit as its row. The tail gate was started before the E-09 evidence commit, on the explicit gate head; every path changed after the gate head is under the phase directory. Origin did not move since E-01: `custom_build` is still `3f09b98d`, there is no `sync/v1.7.0` branch and no `v1.7.0_gg9` tag, and no remote branch contains the gate head. Nothing was pushed in Phase 50.
+
+Phase 51 hand-off (seven items):
+
+1. `VERSION` goes to `v1.7.0_gg9` through `bump_version.py` with its anchors row in the same commit, and the UTC merge date goes into the `# 1.7.0_gg9` heading, which reads `Unreleased` now (REL-01, decision A-6).
+2. The gg8 to gg9 paragraph of FORK-DELTA "The raw numbers" is measured at the release tip, not before (decision A-6).
+3. Origin state for the REL-03 merge-in: `origin/custom_build` is `3f09b98d` at this record, with no commit past it. Repeat the read-only fetch at Phase 51 plan time and again right before the merge; a Dependabot merge on origin moves the branch and can move the anchors invariant.
+4. Reviewer brief for REV-01: decision A-1, user-confirmed "five paragraphs only" (the "Pinned by" IDs of rows 48 and 55 were removed; the five paragraphs carry no identifier; requirement IDs on other lines stay; the file reads 660 hits); decision A-3 (the case where both steps of `close(partitions)` throw is not pinned and is not claimed); decision A-7 (FORK-DELTA line 317 is left as written); and the help-text wording (the token scope of A-2, that the retry reuses the deduplication token in every mode except `exactlyOnce=false` with `ignorePartitionsWhenBatching=true`, and the deduplication-log condition on when ClickHouse drops the retried batch).
+5. The comment line `# Quick task 261107-2v4 (upstream #870)` in `fork-anchors.txt` stays: it is a planning file, not one of the documents of criterion 3.
+6. Recheck upstream issue #870 and upstream tags before the merge-in (the STATE `[Upstream]` notes): a fix merged upstream conflicts in `DebeziumRecordConvertor.extractVersion`, and a tag at or past the merge target changes the sync scope.
+7. The publication path decisions that STATE lists for Phase 51: the confluent archive allow-list file for `v1.7.0_gg9`, the rollback tag `pre-v1.7.0_gg9`, and whether an operator note is wanted. The push stays the user's explicit word.
+
+Recorded 2026-11-07T19:54:03Z.
 
 Verdict: pass
