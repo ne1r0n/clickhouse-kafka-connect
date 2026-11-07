@@ -5,16 +5,16 @@ milestone_name: "#870 Fix Release"
 current_phase: 51
 current_phase_name: Review, Release & Publication
 status: executing
-stopped_at: Phase 50 complete, ready to plan Phase 51
-last_updated: "2026-11-07T21:06:45.150Z"
+stopped_at: Completed 51-01-PLAN.md
+last_updated: "2026-11-07T21:36:01.865Z"
 last_activity: 2026-11-07
 last_activity_desc: Phase 51 execution started
-state_head: c320bd09356af6e1f07fdbfc415b033d3ea49621
+state_head: 811fbdb76c7f0a23b0b0a43c51239ab01a767bcb
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 8
-  completed_plans: 4
+  completed_plans: 5
   percent: 50
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg
 ## Current Position
 
 Phase: 51 (Review, Release & Publication) — EXECUTING
-Plan: 1 of 4
-Status: Executing Phase 51
+Plan: 2 of 4
+Status: Ready to execute
 Last activity: 2026-11-07 — Phase 51 execution started
 
 Progress: [█████░░░░░] 50%
@@ -261,6 +261,7 @@ Progress: [█████░░░░░] 50%
 | Phase 50 P02 | 4 min | 2 tasks | 6 files |
 | Phase 50 P03 | 3 min | 2 tasks | 3 files |
 | Phase 50 P04 | 77 min | 2 tasks | 1 files |
+| Phase 51 P01 | 28 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -408,6 +409,9 @@ Measured at roadmap time (2026-11-07): `git rev-list --left-right --count origin
 - [Phase 50]: Plan 50-03: decision A-1 (five paragraphs only) applied literally; whole-file frozen id scan reads 660, requirement IDs outside the five paragraphs stay
 - [Phase 50]: Plan 50-03: the row 48 fork-anchors pointer was reworded with a context anchor because row 49 carries the same phrase and keeps its identifiers
 - [Phase 50]: Phase 50 gate: the tip bffaf2ad passes testUnit with Docker unreachable (2352, 2 skips) and the full suite on latest x V2 (2955, 18 named skips), each +12 testcases and none removed; the tail gate passes over every phase commit with anchor_rows=225; nothing pushed — Every gate was green on the first attempt, so no gap closure returned to an earlier plan; the invariants self-test (about 75 minutes) overlapped the Gradle runs, which read git objects only apart from the build directory
+- [Phase 51]: 51-01: the #870 CHANGELOG bullet names the GTID sequence and source.pos fallback as pinned, and marks the failover and Rollback statements as not pinned
+- [Phase 51]: 51-01: no CHANGELOG release-identity bullet, because neither MBeanNameUnitTest nor ClientEndpointAndOptionsPinUnitTest reads the version constant
+- [Phase 51]: 51-01: FORK-DELTA test-tree row corrected to 114 byte-identical and 29 differing (DebeziumRecordConvertorTest now differs)
 
 ### Pending Todos
 
@@ -452,8 +456,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-07T19:55:26.865Z
-Stopped at: Phase 50 complete, ready to plan Phase 51
+Last session: 2026-11-07T21:36:01.715Z
+Stopped at: Completed 51-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
