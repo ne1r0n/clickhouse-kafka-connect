@@ -5,16 +5,16 @@ milestone_name: "#870 Fix Release"
 current_phase: 50
 current_phase_name: Help Text, Partition Close & Document Fixes
 status: executing
-stopped_at: Roadmap created for milestone v1.7.0_gg9 (Phases 50-51, 10/10 requirements mapped)
-last_updated: "2026-11-07T18:04:31.376Z"
+stopped_at: Completed 50-01-PLAN.md
+last_updated: "2026-11-07T18:27:19.865Z"
 last_activity: 2026-11-07
 last_activity_desc: Phase 50 execution started
-state_head: bbdc4c6554481dce411184f408542e2a0bf51d76
+state_head: 4ce2ab027488fccc321e2e02c446f00bdc8cc588
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 4
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg
 ## Current Position
 
 Phase: 50 (Help Text, Partition Close & Document Fixes) — EXECUTING
-Plan: 1 of 4
-Status: Executing Phase 50
+Plan: 2 of 4
+Status: Ready to execute
 Last activity: 2026-11-07 — Phase 50 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -256,6 +256,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 44 P03 | 9 min | 3 tasks | 6 files |
 | Phase 44 P04 | 66 min | 3 tasks | 2 files |
 | Phase 44 P05 | 12 min | 3 tasks | 9 files |
+| Phase 50 P01 | 23 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -398,6 +399,7 @@ Placement:
 - No phase for client V1 work.
 
 Measured at roadmap time (2026-11-07): `git rev-list --left-right --count origin/custom_build...sync/v1.7.0` read `1 22` against the last fetched `origin/custom_build` (`3f09b98d`), and `3f09b98d` is not an ancestor of the local branch. `InsertTimeoutHelpTextPinUnitTest` pins the progress clause as a required phrase and has no row for the duplicate clause. FORK-DELTA item 13 names the `close(partitions)` residual. The publication path (tag, publish run, gg9 archive allow-list, rollback tag) is not named by any requirement and is settled with the user at Phase 51 plan time.
+- [Phase 50]: Help text states token reuse in every mode except exactlyOnce=false with ignorePartitionsWhenBatching=true, and that ClickHouse drops a retried batch only when the target table keeps a deduplication log (50-01, TMO-01/TMO-02)
 
 ### Pending Todos
 
@@ -442,8 +444,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-07T12:41:58.000Z
-Stopped at: Roadmap created for milestone v1.7.0_gg9 (Phases 50-51, 10/10 requirements mapped)
+Last session: 2026-11-07T18:27:19.837Z
+Stopped at: Completed 50-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

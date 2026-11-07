@@ -202,11 +202,11 @@ Phase artifacts: `milestones/v1.7.0_gg8-phases/`
   3. *[record, Docker-free]* An unreleased `1.7.0_gg9` CHANGELOG section and the FORK-DELTA Connector source row describe the monotonic MySQL `_version` fix with its upstream reference (issue #870) and its pin. The CHANGELOG bullet states what changes for a MySQL source with `debeziumCDCEnabled=true`. That includes the rollback consequence: after a rollback of the jar, later events lose to rows written with a `_version` at or above 2^40. Neither document names the quick task. `DebeziumRecordConvertorTest` passes on the phase tip with Docker unreachable (FIX-01; the release-tip run is part of Phase 51's REL-02).
   4. *[record]* FORK-DELTA line 5 and the release-history paragraph describe `v1.7.0_gg8` as published (2026-11-06, merge `3f09b98d`). The `v1.7.0_gg9` wording stays true after the push: no "not yet published", no future tense that publication would falsify, and no SHA of its own merge (DOC-01). An identifier scan of FORK-DELTA (the gg8 `49-id-scan.py` or its successor) finds none of the five older planning identifiers, and no new one (DOC-02).
 
-**Plans**: 4 plans
+**Plans**: 1/4 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 50-01-PLAN.md — evidence opened, baseline on the untouched base (read-only fetch, testUnit with Docker unreachable, full suite on `latest` × V2, anchors, id-scan baselines), then the help-text tracer: pin edited first and seen red, the two documentation-string replacements from `50-doc-edits.json`, pin green, three anchor rows, its own commit and gate (TMO-01, TMO-02)
+- [x] 50-01-PLAN.md — evidence opened, baseline on the untouched base (read-only fetch, testUnit with Docker unreachable, full suite on `latest` × V2, anchors, id-scan baselines), then the help-text tracer: pin edited first and seen red, the two documentation-string replacements from `50-doc-edits.json`, pin green, three anchor rows, its own commit and gate (TMO-01, TMO-02)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 50-02-PLAN.md — seven `close(partitions)` cases added to `ClickHouseSinkTaskStopUnitTest` and seen red on the unchanged tree, the `try`/`finally`, the `} finally {` anchor 1 → 2 plus two rows, its own commit and gate, then FORK-DELTA item 13 and the writer row (LIF-01, DOC-02 for item 13)
@@ -346,7 +346,7 @@ Each gate below is a blocking-human checkpoint. `mode: yolo`, `auto_advance: tru
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 50. Help Text, Partition Close & Document Fixes | v1.7.0_gg9 | 0/TBD | Not started | - |
+| 50. Help Text, Partition Close & Document Fixes | v1.7.0_gg9 | 1/4 | In Progress | - |
 | 51. Review, Release & Publication | v1.7.0_gg9 | 0/TBD | Not started | - |
 
 ---
