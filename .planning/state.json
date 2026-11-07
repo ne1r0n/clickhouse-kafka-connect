@@ -1,12 +1,23 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.7.0_gg6-maintenance",
-  "phases": [],
+  "milestone": "v1.7.0_gg9 — #870 Fix Release",
+  "phases": [
+    {
+      "number": "50",
+      "name": "Help Text, Partition Close & Document Fixes",
+      "status": "complete"
+    },
+    {
+      "number": "51",
+      "name": "Review, Release & Publication",
+      "status": "pending"
+    }
+  ],
   "next": {
-    "command": "/gsd-discuss-phase",
-    "label": "Discuss the first phase",
-    "reason": "Project initialized — plan your first phase"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 2 of 2 · 50% · executing"
   },
-  "updated_at": "2026-10-28T15:30:49.817Z"
+  "updated_at": "2026-11-07T21:03:26.855Z"
 }

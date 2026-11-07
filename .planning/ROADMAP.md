@@ -242,7 +242,20 @@ Phase gate: cache-busted `testUnit` with Docker unreachable, one `--rerun` full 
   4. *[live, Docker-free]* Three checks run on the frozen release tip. A cache-busted full `test` suite on ClickHouse `latest` × client V2 is green, with `SELECT version()` recorded and the #870 pins among the passing cases. `testUnit` passes with Docker unreachable. `integrationTest` runs on `latest` × V2 and is green, or each failure is attributed with evidence (REL-02).
   5. *[operator, CI]* The push happens only after the user gives explicit approval in their own words, directly to the orchestrator. The published SHA has exactly one `tests.yaml` run, and it is green (REL-03).
 
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+**Wave 1**
+- [ ] 51-01-PLAN.md — evidence opened, pre-flight with the read-only recheck, the tree-neutral merge-in of `origin/custom_build` (`3f09b98d`) as the first change, local tag `pre-v1.7.0_gg9`, tail gate on the merge (`PRE_TAG=pre-v1.7.0_gg8`, `anchor_rows=225`); `bump_version.py` to `v1.7.0_gg9` in one two-file commit with its anchors row; the 1.7.0_gg9 CHANGELOG section audited claim by claim against its pins (heading stays `Unreleased`); the FORK-DELTA final pass with row 75, the recount, the after-gg9 numbers measured once, the gate totals and the gg9 release paragraph (REL-01, REL-03)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 51-02-PLAN.md — orchestrator-only REV-01: fresh `gsd-code-reviewer` per round (agentId recorded, at most three rounds unless the user authorises more) over the gg9 change set and `315f5de1`; reviewer fixes checked before they are applied; a finding that needs code goes back to Phase 50 as gap closure; dispositions with `open: 0`; documents frozen (REV-01)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 51-03-PLAN.md — the gg9 allow-list generated last from the final tree (7 rows projected, three mutations); on the gated head: tail gate alone, clean generated version, `testUnit` with Docker unreachable, one cache-busted `test --rerun` on `latest` × V2 with the #870 pins among the passing cases, and `integrationTest` with the go decision (REL-02)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 51-04-PLAN.md — publication rehearsal without a push (merge message, dry-run merge D, rollback to `pre-v1.7.0_gg9` in both modes), approval bundle with one word per origin step, four handoffs, orchestrator runbook with the DATE step and contingencies, local close record; stops at the user's gate, the push tail stays orchestrator-owned (REL-03)
 
 **Research flag**: Settle these at plan time. Each is the user's call, because no requirement names it:
 - The publication path. The gg5–gg8 recipe pushes the scratch branch, merges it into `custom_build` with `--no-ff`, and launches `release.yaml` to create the tag and the GitHub release. REL-03 names only the merge-in, the push and green CI. A publish run fails without `.planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt` (the release workflows' archive compare), so the allow-list would be generated last, from the final tree. A rollback tag `pre-v1.7.0_gg9` would follow the gg8 shape.
