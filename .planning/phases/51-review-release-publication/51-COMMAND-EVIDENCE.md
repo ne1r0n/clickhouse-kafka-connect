@@ -23,7 +23,7 @@
 | E-06 | REV-01 | 51-02 | pass |
 | E-07 | REV-01 | 51-02 | pass |
 | E-08 | REL-02 | 51-03 | pass |
-| E-09 | REL-02 | 51-03 | pending (plan 51-03) |
+| E-09 | REL-02 | 51-03 | pass |
 | E-10 | REL-02 | 51-03 | pending (plan 51-03) |
 | E-11 | REL-02 | 51-03 | pending (plan 51-03) |
 | E-12 | REL-03 | 51-04 | pending (plan 51-04) |
@@ -508,5 +508,75 @@ secrets_scan: clean
 The research projected seven rows and `changed 7`; the measurement is eight (`changed 8`), the one extra being an inner class of a changed connector class, which the gg8 list also carried as an exact row. It has an owner, so it is a recorded finding (G-1), not an unexplained difference. Neither archive is a shipped asset: both were built locally from clean exports, each with its own wrapper, and the runner compare decides at release time.
 
 Recorded 2026-11-07T21:53:30Z.
+
+Verdict: pass
+
+### E-09: Docker-free gates on the gated head: origin, tail gate, clean version, testUnit, scope and numbers
+
+Backs: REL-02 (Docker-free half), ROADMAP Phase 51 criterion 4, G-3, G-5, G-6, PL-9, PL-10, T-51-09, T-51-10, T-51-12.
+
+```sh
+git rev-parse HEAD
+python3 -I .planning/phases/51-review-release-publication/51-recheck.py
+git diff --name-only 4814edbe52462b1c6e39268019f5b51a2ea05f58 c931eac48954b827af66fdee08c24a44fec50154 -- . ':(exclude).planning'
+git diff --name-only 4814edbe52462b1c6e39268019f5b51a2ea05f58 c931eac48954b827af66fdee08c24a44fec50154 -- .planning/scripts
+./gradlew --stop; sysctl vm.swapusage
+PRE_TAG=pre-v1.7.0_gg8 UPSTREAM_REF=83808df9a0993cf49b2ceaa4633c782e550c0180 CONFLICTED_PATHS_FILE=.planning/scripts/conflicted-paths-v1.7.0-tail-3.txt bash .planning/scripts/verify-merge-invariants.sh 12e2cf17cca9f5b17917dd9aceaa38b44f3f8b10 c931eac48954b827af66fdee08c24a44fec50154
+env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain clean generateVersionFile
+DOCKER_HOST=unix:///nonexistent.sock docker info
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun
+python3 -I 51-testcase-status.py dump build/test-results/testUnit-snapshot status-gate-testunit.tsv
+python3 -I 51-doc-check.py numbers docs/FORK-DELTA.md 'after gg9: ...' --wider <fresh shortstat> --narrow <fresh shortstat>
+python3 -I 51-fd-recount.py --expect identical=29 import_only=14 modified=20 new=10 differ=44 -- HEAD
+python3 -I 51-id-scan.py HEAD docs/FORK-DELTA.md
+```
+
+```text
+gated_head: c931eac48954b827af66fdee08c24a44fec50154
+dirty_paths: .planning/state.json (the pre-existing modification, never staged)
+plan_files_md5_ok: yes
+anchors_mirror: rows=225 bad=0
+origin_custom_build_now: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+left_right_now: 0 75
+origin_sync_scratch_heads_now: none
+origin_release_tags_now: none
+upstream_main_now: 83808df9a0993cf49b2ceaa4633c782e550c0180
+upstream_newest_tag_now: v1.7.0
+origin_open_prs_now: none
+frozen_scope: CHANGELOG.md; VERSION; docs/FORK-DELTA.md
+scripts_scope: .planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt; .planning/scripts/fork-anchors.txt
+docs_unchanged_since_freeze: yes
+last_non_planning_commit: 9f71953044c5d692053868df6c2d28a989bd80c7
+swap_used: 31653.06M of 32768.00M
+tail_gate_line: invariants: provenance_paths=11 anchor_commits=359 anchor_rows=225 marker_commits=377 anchor_exempt=0 result=PASS
+tail_gate_exit: 0
+tail_gate_range: 12e2cf17..c931eac4
+tail_gate_started: 2026-11-07T21:54:09Z
+tail_gate_finished: 2026-11-07T22:14:59Z
+version_clean_gate_exit: 0
+generated_version_line: public static final String ARTIFACT_VERSION = "v1.7.0_gg9";
+docker_unreachable: yes
+gate_testunit_docker_host: unix:///nonexistent.sock
+gate_testunit_exit: 0
+gate_testunit_tests: 2352
+gate_testunit_failures: 0
+gate_testunit_errors: 0
+gate_testunit_skipped: 2
+gate_testunit_failed: OK failed: 0 failing testcases, 0 expected
+tmo_pin_tests: count=32
+stop_pin_tests: count=14
+debezium_tests: count=37
+jvm_crash: none
+fd_numbers_check: OK numbers: label 'after gg9: `v1.7.0` to `v1.7.0_gg9`'
+fd_recount_check: yes
+fd_ids_gate: ids: hits=660
+changelog_heading: # 1.7.0_gg9, Unreleased
+utc_today: 2026-11-07
+```
+
+The tail gate ran once, alone, with no Gradle job beside it (about 21 minutes, swap near 96 percent); `testUnit` ran 107 XML files with Docker proven unreachable and finished in 50 seconds on the default toolchain with no crash file in the repository root. The numbers equal E-04's: the `testUnit` total 2352, the recount and the FORK-DELTA label. The anchors invariant counts grew by the phase's commits (359 anchor commits, 377 marker commits) with `anchor_rows` unchanged at 225.
+
+Recorded 2026-11-07T22:18:00Z.
 
 Verdict: pass
