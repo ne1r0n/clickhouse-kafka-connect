@@ -24,7 +24,7 @@
 | E-07 | REV-01 | 51-02 | pass |
 | E-08 | REL-02 | 51-03 | pass |
 | E-09 | REL-02 | 51-03 | pass |
-| E-10 | REL-02 | 51-03 | pending (plan 51-03) |
+| E-10 | REL-02 | 51-03 | pass |
 | E-11 | REL-02 | 51-03 | pending (plan 51-03) |
 | E-12 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-13 | REL-03 | 51-04 | pending (plan 51-04) |
@@ -578,5 +578,55 @@ utc_today: 2026-11-07
 The tail gate ran once, alone, with no Gradle job beside it (about 21 minutes, swap near 96 percent); `testUnit` ran 107 XML files with Docker proven unreachable and finished in 50 seconds on the default toolchain with no crash file in the repository root. The numbers equal E-04's: the `testUnit` total 2352, the recount and the FORK-DELTA label. The anchors invariant counts grew by the phase's commits (359 anchor commits, 377 marker commits) with `anchor_rows` unchanged at 225.
 
 Recorded 2026-11-07T22:18:00Z.
+
+Verdict: pass
+
+### E-10: One cache-busted full suite on latest x V2 on a pinned image
+
+Backs: REL-02 (live suite), ROADMAP Phase 51 criterion 4, PL-2, PL-9, G-5, T-51-09, T-51-11.
+
+```sh
+./gradlew --stop
+docker run --rm --entrypoint clickhouse clickhouse/clickhouse-server:latest local --query 'SELECT version()'
+docker image inspect --format '{{index .RepoDigests 0}}' clickhouse/clickhouse-server:latest
+rm -rf build/test-results/test
+CLICKHOUSE_VERSION=latest CLIENT_VERSION=V2 env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain test --rerun
+cp -R build/test-results/test /tmp/gsd51/exec/xml-gate-suite
+python3 -I 51-testcase-status.py dump /tmp/gsd51/exec/xml-gate-suite /tmp/gsd51/exec/status-gate-suite.tsv
+python3 -I 51-evidence-check.py junit|skips|failed /tmp/gsd51/exec/xml-gate-suite
+python3 -I 51-testcase-status.py count /tmp/gsd51/exec/status-gate-suite.tsv <class> PASS [--name-contains <text>]
+docker run --rm --entrypoint clickhouse clickhouse/clickhouse-server:latest local --query 'SELECT version()'
+docker image inspect --format '{{index .RepoDigests 0}}' clickhouse/clickhouse-server:latest
+```
+
+```text
+clickhouse_version_before: 26.10.3.7
+clickhouse_digest_before: clickhouse/clickhouse-server@sha256:739e099abd1157390960a59e4532d21781d8fde57e6e4151cb920ea02c30b1ce
+digest_matches_phase50: yes
+clickhouse_version_after: 26.10.3.7
+clickhouse_digest_after: clickhouse/clickhouse-server@sha256:739e099abd1157390960a59e4532d21781d8fde57e6e4151cb920ea02c30b1ce
+digest_stable: yes
+gate_suite_exit: 0
+gate_suite_tests: 2955
+gate_suite_failures: 0
+gate_suite_errors: 0
+gate_suite_skipped: 18
+gate_skips: OK skips: named=7 state_mismatch_cases=11 unexpected=0
+gate_suite_failed: OK failed: 0 failing testcases, 0 expected
+suite_debezium_pass: count=37
+pins_870_a: count=6
+pins_870_b: count=8
+pins_870_c: count=1
+pins_870_sum: 15
+stop_pin_pass: count=14
+tmo_pin_pass: count=32
+clickhouse_version: 26.10.3.7
+gate_java: default toolchain (JDK 17; the IBM Semeru OpenJ9 17 installs are the only JDK 17 Gradle detected, and a Semeru worker was seen running)
+jvm_crash: none
+```
+
+One run, no re-run: Gradle reported `BUILD SUCCESSFUL in 2m 46s` with the `test` task executed (3 executed, 19 up-to-date), 156 XML files, the suite summary `2955 tests, 2937 succeeded, 0 failed, 18 skipped`, and no crash file in the repository root. The total equals E-04's measured suite total, so the bump and the documents added no test. The three #870 name groups sum to exactly the 15 the research counted.
+
+Recorded 2026-11-07T22:22:30Z.
 
 Verdict: pass
