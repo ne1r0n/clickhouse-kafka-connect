@@ -1,0 +1,18 @@
+# Allow-list for .github/scripts/compare_confluent_archives.py (REL-02), plan 51-03.
+# Archive A is v1.7.0_gg8 rebuilt from the tag v1.7.0_gg8; archive B is the archive built at the v1.7.0_gg9 tip.
+# Format: glob<TAB>reason. A star matches across slashes (fnmatch). Paths of the outer zip carry the prefix "outer/".
+# Every row must match at least one difference (an unused row fails as STALE-ROW), and no row is a catch-all.
+# No glob starts with "*", "?" or "[": the loader refuses such a row, because it is not anchored to a path prefix.
+# No third-party library changed between the two archives (the version table lists the same 18 versions), so no row is a wildcard.
+# A com/clickhouse/kafka/connect/ row is an exact path whose source file changed between v1.7.0_gg8 and the tip, or the release identity.
+# An inner class of a changed connector class is listed because its class file differs (the three changed src/main files and the release identity inlined from Version.ARTIFACT_VERSION account for all eight).
+# The list was derived from the differences of the two archives rebuilt on the final tree and is valid for exactly one tree:
+# any later change of src, build.gradle.kts, gradle or README.md moves the archive and turns a row into STALE-ROW or a difference into UNALLOWED.
+META-INF/MANIFEST.MF	release identity v1.7.0_gg8 -> v1.7.0_gg9 (Implementation-Version)
+com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.class	source changed: the clickhouseClientInsertTimeoutMs help text names the dedup conditions of a retried batch and the async=false scope of the unbounded read
+com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.class	source changed: close(partitions) closes the delivery strategy in a finally block after the proxy task releases the partitions
+com/clickhouse/kafka/connect/sink/Version.class	release identity v1.7.0_gg8 -> v1.7.0_gg9 (inlined compile-time constant Version.ARTIFACT_VERSION, generated class)
+com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor$1.class	inner class of DebeziumRecordConvertor (the synthetic enum switch map), class file differs with its source change
+com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor.class	source changed: the #870 _version rule (MySQL binlog file sequence and position pack, GTID and position fallbacks)
+com/clickhouse/kafka/connect/sink/db/helper/ClickHouseHelperClient.class	release identity v1.7.0_gg8 -> v1.7.0_gg9 (inlined compile-time constant CONNECT_CLIENT_NAME built from Version.ARTIFACT_VERSION)
+com/clickhouse/kafka/connect/util/jmx/SinkTaskStatistics.class	release identity v1.7.0_gg8 -> v1.7.0_gg9 (inlined compile-time constant Version.ARTIFACT_VERSION, MBean version segment)
