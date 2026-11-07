@@ -31,7 +31,7 @@
 ### Release
 
 - [ ] **REL-01**: `VERSION` is `v1.7.0_gg9` and CHANGELOG has a gg9 entry.
-- [ ] **REL-02**: The full `test` suite and `integrationTest` pass on the release tip, or each failure is attributed with evidence.
+- [x] **REL-02**: The full `test` suite and `integrationTest` pass on the release tip, or each failure is attributed with evidence.
 - [ ] **REL-03**: `origin/custom_build` is merged into `sync/v1.7.0` (never a rebase), the push happens only after the user's explicit word, and CI is green on the published SHA.
 
 ## Future Requirements
@@ -59,7 +59,7 @@ Not scheduled: the `keepFirst` idiom in `stop()`, the first-put matrix through `
 | DOC-02 | Phase 50 | Complete |
 | REV-01 | Phase 51 | Pending |
 | REL-01 | Phase 51 | Pending |
-| REL-02 | Phase 51 | Pending |
+| REL-02 | Phase 51 | Complete |
 | REL-03 | Phase 51 | Pending |
 
 **Coverage:**

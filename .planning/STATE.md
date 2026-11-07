@@ -5,16 +5,16 @@ milestone_name: "#870 Fix Release"
 current_phase: 51
 current_phase_name: Review, Release & Publication
 status: executing
-stopped_at: Completed 51-01-PLAN.md
-last_updated: "2026-11-07T21:49:27.019Z"
+stopped_at: Completed 51-03-PLAN.md
+last_updated: "2026-11-07T22:54:57.106Z"
 last_activity: 2026-11-07
 last_activity_desc: Phase 51 execution started
-state_head: 6a1c8dff3c1a59a0d8a694237799efd0b70c3414
+state_head: 2129835abff6c780a4e8fa438332f3fff7c41a4e
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg
 ## Current Position
 
 Phase: 51 (Review, Release & Publication) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-11-07 — Phase 51 execution started
 
@@ -262,6 +262,7 @@ Progress: [█████░░░░░] 50%
 | Phase 50 P03 | 3 min | 2 tasks | 3 files |
 | Phase 50 P04 | 77 min | 2 tasks | 1 files |
 | Phase 51 P01 | 28 min | 3 tasks | 5 files |
+| Phase 51 P03 | 70 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -412,6 +413,7 @@ Measured at roadmap time (2026-11-07): `git rev-list --left-right --count origin
 - [Phase 51]: 51-01: the #870 CHANGELOG bullet names the GTID sequence and source.pos fallback as pinned, and marks the failover and Rollback statements as not pinned
 - [Phase 51]: 51-01: no CHANGELOG release-identity bullet, because neither MBeanNameUnitTest nor ClientEndpointAndOptionsPinUnitTest reads the version constant
 - [Phase 51]: 51-01: FORK-DELTA test-tree row corrected to 114 byte-identical and 29 differing (DebeziumRecordConvertorTest now differs)
+- [Phase 51]: 51-03: gg9 allow-list has 8 rows (DebeziumRecordConvertor$1 synthetic switch map added to the projected 7); integrationTest green only on -PjavaVersion=21 (default OpenJ9 17 fails with class version 65); ExactlyOnceTest 8 cases skip on standalone ClickHouse
 
 ### Pending Todos
 
@@ -456,8 +458,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-07T21:36:01.715Z
-Stopped at: Completed 51-01-PLAN.md
+Last session: 2026-11-07T22:54:56.943Z
+Stopped at: Completed 51-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
