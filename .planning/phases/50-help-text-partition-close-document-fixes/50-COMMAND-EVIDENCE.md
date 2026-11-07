@@ -22,7 +22,7 @@
 | E-05 | LIF-01 | 50-02 | pass |
 | E-06 | LIF-01 | 50-02 | pass |
 | E-07 | LIF-01, DOC-02 | 50-02 | pass |
-| E-08 | FIX-01, DOC-01, DOC-02, TMO-01, TMO-02, LIF-01 | 50-03 | pending (plan 50-03) |
+| E-08 | FIX-01, DOC-01, DOC-02, TMO-01, TMO-02, LIF-01 | 50-03 | pass |
 | E-09 | TMO-01, TMO-02, LIF-01, FIX-01 | 50-04 | pending (plan 50-04) |
 | E-10 | TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02 | 50-04 | pending (plan 50-04) |
 
@@ -421,5 +421,72 @@ added_lines_hygiene: OK hygiene (strict): 1 files, 0 hits
 The gate count is the E-04 figure of 2345 plus the seven expected rows; no JVM crash file was left in the repository root. The docs commit holds only `docs/FORK-DELTA.md`; item 13 now says that `close(partitions)` runs `deliveryStrategy.close` in a `finally` with its pin, and that the case where both steps throw is not pinned; the writer row counts four residuals.
 
 Recorded 2026-11-07T18:32:20Z.
+
+Verdict: pass
+
+### E-08: Documents commit: CHANGELOG 1.7.0_gg9, FORK-DELTA DOC-01 and DOC-02, the #870 pin
+
+Backs: FIX-01, DOC-01, DOC-02 (ROADMAP criteria 3 and 4)
+
+```sh
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py apply .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json changelog_gg9 fd_line5 fd_line69 fd_item14 fd_gg9
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py check .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json fd_item13 fd_line39 fd_line5 fd_line69 fd_item14 fd_gg9 changelog_gg9
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py same <B0> .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json changelog_gg9
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun --tests '*DebeziumRecordConvertorTest*' > /tmp/gsd50/exec/fix01.log 2>&1
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-fix01 --class .DebeziumRecordConvertorTest
+python3 /tmp/gsd50/exec/doc02-edits.py apply   # 30 exact once-only replacements in rows 48 and 55 and items 14 and 17 (rules R1 to R7)
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py ids <B0> @docs/FORK-DELTA.md
+git diff -U0 HEAD -- CHANGELOG.md docs/FORK-DELTA.md   # the + lines to /tmp/gsd50/exec/added-d2.txt
+python3 -I .planning/milestones/v1.7.0_gg8-phases/49-release-publication/49-hygiene-check.py --strict /tmp/gsd50/exec/added-d2.txt
+git add CHANGELOG.md docs/FORK-DELTA.md
+git commit -F /tmp/gsd50/exec/msg-docs-d2.txt
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py ids <B0> <D2>
+python3 -I .planning/milestones/v1.7.0_gg8-phases/49-release-publication/49-id-scan.py <D2> docs/FORK-DELTA.md   # and CHANGELOG.md
+git show <D2>:docs/FORK-DELTA.md ; git show <D2>:CHANGELOG.md   # grep and python checks of the wording, the close(partitions) lines and the DOC-01 locators
+git show 01ee8893^:docs/FORK-DELTA.md ; git log --format=%H 01ee8893..<B0> -- docs/FORK-DELTA.md
+```
+
+```text
+docs_base: 7f5a72f5c746292d68c7256897b31001aa6c342d
+dirty_paths: only .planning/state.json (pre-existing modification)
+plan_files_md5_ok: yes
+apply_line: OK apply: changelog_gg9 fd_line5 fd_line69 fd_item14 fd_gg9
+check_line: OK check: fd_item13 fd_line39 fd_line5 fd_line69 fd_item14 fd_gg9 changelog_gg9
+cl_same: OK same: changelog_gg9
+fix01_docker_host: unix:///nonexistent.sock
+fix01_exit: 0
+fix01_tests: 37
+fix01_failures: 0
+fix01_errors: 0
+fix01_skipped: 0
+docs_commit: 3f9cafb1bb3d85e21e92e747515b3b85ca6b8e9b
+docs_commit_files: CHANGELOG.md docs/FORK-DELTA.md
+ids_check: OK ids
+ids_totals: ids: base_hits=739 new_hits=660 outside_equal=yes
+fd_ids_d2: ids: hits=660
+cl_ids_d2: ids: hits=0
+fd_will_be_created: 0
+fd_quick_task: 0
+cl_task_names: 0
+close_partitions_lines_ok: yes
+added_lines_hygiene: OK hygiene (strict): 1 files, 0 hits
+scope_since_f2: none
+gg9_wording: ok
+int9_audit_cites: line 5 and line 318
+doc01_gg8_line_audited: 318
+doc01_line318_b0: blank
+doc01_gg8_line_b0: 319
+doc01_line_shift_commit: 4d080ec5
+doc01_gg8_line_d2: 319
+doc01_gg8_published_d2: yes
+int9_open_lines_b0: 5
+int9_open_lines_d2: none
+int9_disposition: stale-locator-resolved
+```
+
+Decision A-1 (user-confirmed: five paragraphs only) is applied as stated: rows 48 and 55 and items 14 and 17 are reworded to zero identifier hits (item 13 was cleared in the previous plan), no other line changes its identifier multiset, and the whole-file frozen scan reads 660. INT-9 of the gg8 milestone audit cites FORK-DELTA line 5 and line 318 of the audited tree; line 318 there is the gg8 release paragraph, which 01ee8893 rewrote as published and 4d080ec5 moved to line 319 (line 318 is blank at the base), so that locator is stale and already resolved; line 5's future-tense clause was the only open part, and the documents commit fixes it. The `git diff --name-only HEAD` check of the plan's Task 1 also lists the pre-existing `.planning/state.json` modification, which the objective keeps out of every commit; the two documents are the only other modified paths.
+
+Recorded 2026-11-07T18:35:59Z.
 
 Verdict: pass
