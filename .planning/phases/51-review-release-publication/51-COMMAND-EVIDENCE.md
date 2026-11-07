@@ -19,9 +19,9 @@
 | E-02 | REL-01 | 51-01 | pass |
 | E-03 | REL-01 | 51-01 | pass |
 | E-04 | REL-01 | 51-01 | pass |
-| E-05 | REV-01 | 51-02 | pending (plan 51-02) |
-| E-06 | REV-01 | 51-02 | pending (plan 51-02) |
-| E-07 | REV-01 | 51-02 | pending (plan 51-02) |
+| E-05 | REV-01 | 51-02 | pass |
+| E-06 | REV-01 | 51-02 | pass |
+| E-07 | REV-01 | 51-02 | pass |
 | E-08 | REL-02 | 51-03 | pending (plan 51-03) |
 | E-09 | REL-02 | 51-03 | pending (plan 51-03) |
 | E-10 | REL-02 | 51-03 | pending (plan 51-03) |
@@ -346,5 +346,92 @@ fd_commit_files: docs/FORK-DELTA.md
 Every measured value equals its planning value, so nothing was forced. The test-tree row was not on the plan's list of stale places; its basis (the 143 files that upstream added or changed between `v1.2.9` and `v1.7.0` and that still exist at `v1.7.0`) showed one more file that differs from upstream since the gg8 tag, `DebeziumRecordConvertorTest`, so the row was corrected in the same commit (114 byte-identical and 29 that differ, the file listed with the last seven). The `src/main` row, the raw-numbers intro, both tables, the command block, the gg8-to-gg9 paragraph, the recount paragraph, the totals sentence and the gg9 release paragraph carry the gg9 values; the gg9 release paragraph names no date and no SHA of the gg9 merge, only the published merge `3f09b98d` and the tag `pre-v1.7.0_gg9`. The totals sentence uses the Phase 50 gate totals because the sources and tests are unchanged since that gate head; plan 51-03 requires its gates to equal them. Line 5 reads correctly for gg9.
 
 Recorded 2026-11-07T21:34:33Z.
+
+Verdict: pass
+
+### E-05: Review round 1 of the gg9 change set by a fresh gsd-code-reviewer
+
+Backs: REV-01 (an independent fresh-context review of the gg9 change set before any gate or approval), ROADMAP Phase 51 criterion 3.
+
+```sh
+git diff --name-only 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e HEAD -- . ':(exclude).planning'
+Agent(subagent_type=gsd-code-reviewer, prompt=brief /tmp/gsd51/review/brief-r1.md)   # spawned by the orchestrator
+python3 -I .planning/phases/51-review-release-publication/51-review-check.py round .planning/phases/51-review-release-publication/51-REVIEW.md --diff-base 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e --files <eleven files> --tokens <fifteen tokens>
+python3 -I .planning/phases/51-review-release-publication/51-review-check.py agents .planning/phases/51-review-release-publication/51-REVIEW.md --expect-ids a5c3f5202b7a95c49
+```
+
+```text
+reviewer_agent: round 1 agentId=a5c3f5202b7a95c49 (gsd-code-reviewer spawned by the orchestrator with the Agent tool, fresh context)
+agents_check: OK agents: rounds=1 distinct=1 ids=a5c3f5202b7a95c49
+brief_files: src/main/java/com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor.java; src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java; src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java; src/test/java/com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertorTest.java; src/test/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTaskStopUnitTest.java; src/test/java/com/clickhouse/kafka/connect/sink/InsertTimeoutHelpTextPinUnitTest.java; CHANGELOG.md; docs/FORK-DELTA.md; VERSION; .planning/scripts/fork-anchors.txt; docs/ROLLOUT-v1.7.0_gg8.md
+brief_path: /tmp/gsd51/review/brief-r1.md
+round1_findings: 6
+review_commit: 80972b134806dfe175c4f5399157e809d8342900
+schema_check: OK round: findings=6 rounds=2
+own_checks_before: ok
+```
+
+Verdict: pass
+
+### E-06: Review rounds and fixes until a round found nothing
+
+Backs: REV-01 (each finding fixed, rejected or deferred; each fix reviewed by a later fresh reviewer; the rounds ended clean), ROADMAP Phase 51 criterion 3.
+
+```sh
+git show a8d91b56 9f719530 --stat
+Agent(subagent_type=gsd-code-reviewer, prompt=brief /tmp/gsd51/review/brief-r2.md)   # spawned by the orchestrator
+python3 -I .planning/phases/51-review-release-publication/51-review-check.py rounds .planning/phases/51-review-release-publication/51-REVIEW.md --max-rounds 3
+python3 -I .planning/phases/51-review-release-publication/51-review-check.py agents .planning/phases/51-review-release-publication/51-REVIEW.md --expect-ids a5c3f5202b7a95c49,a0b94d49fa9e08ae5
+python3 -I .planning/phases/51-review-release-publication/51-changelog-check.py check CHANGELOG.md <gg8 copy> --heading unreleased --require <five>
+python3 -I .planning/phases/51-review-release-publication/51-id-scan.py HEAD docs/FORK-DELTA.md
+python3 -I .planning/phases/51-review-release-publication/51-doc-check.py links CHANGELOG.md docs/FORK-DELTA.md
+```
+
+```text
+rounds: 2
+max_rounds: 3
+reviewer_agent: round 2 agentId=a0b94d49fa9e08ae5 (gsd-code-reviewer spawned by the orchestrator with the Agent tool, fresh context)
+agents_check: OK agents: rounds=2 distinct=2 ids=a5c3f5202b7a95c49,a0b94d49fa9e08ae5
+round_findings: 1:6; 2:0
+fix_commits: a8d91b56; 9f719530
+fix_WR-02_reproof: the three failing cases (strategy-close, AT_LEAST_ONCE_BUFFERED and EXACTLY_ONCE_BUFFERED rows) match 50-COMMAND-EVIDENCE.md E-05 tests=14 failures=3; the DIRECT row is described as passing either way
+fix_WR-03_reproof: QueryIdentifier two-argument constructor is used only at the Processing site for exactlyOnce=false with ignorePartitionsWhenBatching=true; DedupTokenRetryLiveTest redeliveredRangeOnReplicatedTableIsDroppedWithoutExactlyOnce exists
+fix_WR-01_reproof: the quoted debeziumCDCEnabled string matches ClickHouseSinkConfig.java line 795
+last_round_clean: yes
+round3_decision: none
+gap_closure_returned: none
+own_checks_after_last_fix: ok
+rounds_check: OK rounds: [(1, 6), (2, 0)] last_clean=True decision=False max_rounds=3
+changelog_check: OK changelog: heading='# 1.7.0_gg9, Unreleased' pinned=DebeziumRecordConvertorTest,ClickHouseSinkTaskStopUnitTest,InsertTimeoutHelpTextPinUnitTest
+fd_ids_after_fix: ids: hits=660
+links_after_fix: OK links: 33 relative targets checked, 0 broken
+user_decision_src_findings: asked directly by the orchestrator on 2026-11-07, answer "Defer all three (Recommended)" for WR-01, IN-01 and IN-02
+user_decision_gg8_note: asked directly by the orchestrator on 2026-11-07, answer "Leave the note as published (Recommended)" for WR-04
+```
+
+Verdict: pass
+
+### E-07: Every review finding is dispositioned and the release documents are frozen for the allow-list and the gates
+
+Backs: REV-01 (no finding open; documents frozen), the Freeze rule.
+
+```sh
+git rev-list 4814edbe52462b1c6e39268019f5b51a2ea05f58..HEAD > /tmp/gsd51/review/phase-commits.txt
+python3 -I .planning/phases/51-review-release-publication/51-review-check.py disposition .planning/phases/51-review-release-publication/51-REVIEW.md .planning/phases/51-review-release-publication/51-REVIEW-DISPOSITION.md --commits /tmp/gsd51/review/phase-commits.txt
+git diff --name-only 4814edbe52462b1c6e39268019f5b51a2ea05f58 HEAD -- . ':(exclude).planning'
+git diff --name-only 4814edbe52462b1c6e39268019f5b51a2ea05f58 HEAD -- .planning/scripts
+git log -1 --format=%H -- . ':(exclude).planning'
+```
+
+```text
+docs_frozen_scope: CHANGELOG.md; VERSION; docs/FORK-DELTA.md
+scripts_scope: .planning/scripts/fork-anchors.txt
+last_non_planning_commit: 9f71953044c5d692053868df6c2d28a989bd80c7
+dispositions: fixed:2 rejected:0 deferred:4
+disposition_check: OK disposition: findings=6 rows=6
+docs_frozen: yes
+pending_verdicts: none
+disposition_commit: 0c1e83623942eac6313a5eab9a2fe6796163cfef
+```
 
 Verdict: pass
