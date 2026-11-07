@@ -16,7 +16,7 @@
 | Entry | Requirement | Plan | Verdict |
 |-------|-------------|------|---------|
 | E-01 | REL-03 | 51-01 | pass |
-| E-02 | REL-01 | 51-01 | pending (plan 51-01) |
+| E-02 | REL-01 | 51-01 | pass |
 | E-03 | REL-01 | 51-01 | pending (plan 51-01) |
 | E-04 | REL-01 | 51-01 | pending (plan 51-01) |
 | E-05 | REV-01 | 51-02 | pending (plan 51-02) |
@@ -139,5 +139,63 @@ tail_gate_merge_exit: 0
 The merge brings in exactly one commit and changes no file: the first line of `git merge-tree --write-tree` equals the tree of the pre-merge head (`5ae0c4aadee97728496cf561418b3ec8ebe94619`), so the merge is tree-neutral. The merge makes the tag `v1.7.0_gg8` an ancestor, so the baseline pipe for `v1.7.0_gg9` moved from `v1.7.0_gg7` to `v1.7.0_gg8`. The left count read 1 before the merge and 0 after it; the right number grows with every planning commit. The tail gate kept `PRE_TAG=pre-v1.7.0_gg8` (the old merge `12e2cf17` requires an ancestor of its first parent, which `pre-v1.7.0_gg9` is not) and ran alone; its commit counts grow with every phase commit, and the two expectations, `anchor_rows=225` and `result=PASS`, held. The local tag `pre-v1.7.0_gg9` was created after the merge and is not pushed. The upstream issue #870 is still open with no comment, so a later upstream fix cannot yet conflict with the fork's change.
 
 Recorded 2026-11-07T21:29:00Z.
+
+Verdict: pass
+
+### E-02: Tracer: VERSION bumped through the script with its anchors row; the generated constant, the baseline tag, the anchors mirror and the guards agree
+
+Backs: REL-01, ROADMAP Phase 51 criterion 2 (`VERSION` reads `v1.7.0_gg9` through `bump_version.py` with its anchors row in the same commit, the generated version agrees after `clean`), T-51-03, T-51-04.
+
+```sh
+mkdir -p /tmp/gsd51/w/bump && cp VERSION /tmp/gsd51/w/bump/VERSION && cp .planning/scripts/fork-anchors.txt /tmp/gsd51/w/bump/fork-anchors.txt
+python3 -I .github/scripts/bump_version.py gg --version-file /tmp/gsd51/w/bump/VERSION --anchors-file /tmp/gsd51/w/bump/fork-anchors.txt
+git diff --no-index --numstat VERSION /tmp/gsd51/w/bump/VERSION
+git diff --no-index --numstat .planning/scripts/fork-anchors.txt /tmp/gsd51/w/bump/fork-anchors.txt
+python3 -I .github/scripts/bump_version.py gg
+git diff --name-only HEAD
+git diff --numstat HEAD -- VERSION .planning/scripts/fork-anchors.txt
+python3 -I .planning/phases/51-review-release-publication/51-evidence-check.py anchors .planning/scripts/fork-anchors.txt --rows 225
+env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --stop
+env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain clean generateVersionFile > /tmp/gsd51/exec/version-clean.log 2>&1
+grep ARTIFACT_VERSION build/generated/sources/version/java/main/com/clickhouse/kafka/connect/sink/Version.java
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun --tests '*BumpVersionScriptUnitTest' --tests '*BaselineTagScriptUnitTest' --tests '*MBeanNameUnitTest' --tests '*ClientEndpointAndOptionsPinUnitTest' > /tmp/gsd51/exec/bump-guards.log 2>&1
+python3 -I .planning/phases/51-review-release-publication/51-evidence-check.py failed build/test-results/testUnit
+python3 -I .planning/phases/51-review-release-publication/51-evidence-check.py junit build/test-results/testUnit --class .BumpVersionScriptUnitTest
+git add VERSION .planning/scripts/fork-anchors.txt && git commit -F /tmp/gsd51/exec/msg-bump.txt
+git tag --merged HEAD --list 'v*' | python3 -I .github/scripts/baseline_tag.py "$(tr -d '[:space:]' < VERSION)"
+git diff --quiet 4814edbe52462b1c6e39268019f5b51a2ea05f58 HEAD -- src build.gradle.kts settings.gradle.kts gradle .github README.md LICENSE config
+git ls-remote --tags origin 'v1.7.0_gg9*' 'pre-v1.7.0_gg9*'
+```
+
+```text
+scratch_bump_stdout: v1.7.0_gg9
+scratch_bump_numstat: 1/1; 1/1
+bump_stdout: v1.7.0_gg9
+bump_version_file: v1.7.0_gg9
+bump_changed_files: .planning/scripts/fork-anchors.txt; VERSION
+bump_numstat: 1/1; 1/1
+version_rows_in_anchors: 1
+anchors_mirror_after: rows=225 bad=0
+version_clean_exit: 0
+generated_version_line: public static final String ARTIFACT_VERSION = "v1.7.0_gg9";
+bump_guard_exit: 0
+bump_guard_failed: OK failed: 0 failing testcases, 0 expected
+bump_xml: OK junit build/test-results/testUnit class *.BumpVersionScriptUnitTest: tests=52 failures=0 errors=0 skipped=0 files=1
+baseline_xml: OK junit build/test-results/testUnit class *.BaselineTagScriptUnitTest: tests=19 failures=0 errors=0 skipped=0 files=1
+mbean_xml: OK junit build/test-results/testUnit class *.MBeanNameUnitTest: tests=11 failures=0 errors=0 skipped=0 files=1
+endpoint_xml: OK junit build/test-results/testUnit class *.ClientEndpointAndOptionsPinUnitTest: tests=5 failures=0 errors=0 skipped=0 files=1
+bump_commit: e286ee171f0b4906797783495c4ee6060da38793
+bump_commit_files: .planning/scripts/fork-anchors.txt; VERSION
+baseline_after_bump: v1.7.0_gg8
+allowlist_gg9_present: no
+release_tag_absent: yes
+src_unchanged: yes
+hygiene_scan: clean
+```
+
+The bump rewrites the pattern text of the one existing `VERSION` row of the anchors file and adds no row, so the row count stays 225. The uncommitted changes of the real bump were exactly the two files (the dirty planning state file is excluded from `bump_changed_files`, as the plan states). No JVM crash file appeared and each Gradle run finished on its first attempt. The four guard classes ran 87 tests in total with Docker unreachable, all green. `MBeanNameUnitTest` and `ClientEndpointAndOptionsPinUnitTest` do not read the version constant, so the release identity in the JMX name and the client name is checked by the generated constant, not pinned by a test.
+
+Recorded 2026-11-07T21:31:00Z.
 
 Verdict: pass
