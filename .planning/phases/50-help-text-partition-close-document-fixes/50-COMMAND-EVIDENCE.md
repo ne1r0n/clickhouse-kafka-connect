@@ -17,7 +17,7 @@
 |-------|-------------|------|---------|
 | E-01 | TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02 | 50-01 | pass |
 | E-02 | TMO-01, TMO-02 | 50-01 | pass |
-| E-03 | TMO-01, TMO-02 | 50-01 | pending (plan 50-01) |
+| E-03 | TMO-01, TMO-02 | 50-01 | pass |
 | E-04 | TMO-01, TMO-02 | 50-01 | pending (plan 50-01) |
 | E-05 | LIF-01 | 50-02 | pending (plan 50-02) |
 | E-06 | LIF-01 | 50-02 | pending (plan 50-02) |
@@ -179,5 +179,52 @@ expected_added_sha256: cdf9664f2331a7cd315a10997b3ac196e42fb08de11d7cfcddd88ce88
 The red exit of 1 is the expected Gradle result of six failing assertions. The five expected added rows are the pin testcases that exist after the edit and not in the baseline status dump: `H18`, `H19`, `H20` and the two new retired phrases; `H5` keeps its name, so it is not an added row. The list is committed while `ClickHouseSinkConfig.java` still equals the base commit and the pin file is still uncommitted.
 
 Recorded 2026-11-07T18:23:50Z.
+
+Verdict: pass
+
+### E-03: Help-text fix commit: two replacements, pin green, scope, anchors
+
+Backs: TMO-01, TMO-02, ROADMAP Phase 50 criterion 1 (the help text carries the `async=false` scope, the token scope and the deduplication-log condition; the pin is green with an unchanged test file; the `ClickHouseSinkConfig` diff is the documentation string only).
+
+```sh
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py apply .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json help_text anchors_tmo
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun --tests '*InsertTimeoutHelpTextPinUnitTest*' > /tmp/gsd50/exec/green-tmo.log 2>&1
+rm -rf /tmp/gsd50/exec/xml-tmo-green && cp -R build/test-results/testUnit /tmp/gsd50/exec/xml-tmo-green
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-tmo-green --class .InsertTimeoutHelpTextPinUnitTest
+shasum -a 256 src/test/java/com/clickhouse/kafka/connect/sink/InsertTimeoutHelpTextPinUnitTest.java
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun --tests '*SourcePlanningIdGuardUnitTest*' > /tmp/gsd50/exec/neighbours-tmo.log 2>&1
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py same 8d7d5d6ac14ce2a8f1146245af003b8773d6bade .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json help_text pin anchors_tmo
+git diff --numstat -- src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py anchors .planning/scripts/fork-anchors.txt --rows 223
+grep -cF 'On client V2 with async=false (the default), an insert whose batch has been sent' src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java   # one grep per phrase named in the keys below
+git worktree add --detach /tmp/gsd50/fmt HEAD   # copy each changed Java file in, run spotlessApply there, cmp, remove the worktree
+git add src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java src/test/java/com/clickhouse/kafka/connect/sink/InsertTimeoutHelpTextPinUnitTest.java .planning/scripts/fork-anchors.txt
+git commit -F /tmp/gsd50/exec/msg-fix.txt
+```
+
+```text
+fix_apply: OK apply: help_text anchors_tmo
+green_tests: 32
+green_failures: 0
+green_errors: 0
+test_sha256_unchanged: yes
+neighbours_failed: 0
+same_check: OK same: help_text pin anchors_tmo
+cfg_numstat: 4 2
+anchors_mirror: rows=223 bad=0
+tmo_async_count: 1
+tmo_retried_count: 1
+tmo_duplicates_count: 0
+tmo_eo_scope_count: 0
+tmo_token_scope_count: 1
+fmt_cfg: preexisting
+fmt_pin: identical
+tmo_fix_commit: 6e0908283ada282fc2717d655d58ab99b91b1e6d
+```
+
+`fmt_cfg` is `preexisting`: Spotless rewrites `ClickHouseSinkConfig.java` at the base commit as well, and what it moves is the import block (static import placement) on lines this fix does not touch; the formatted copy of the fixed file differs from the formatted base copy only on the three replaced documentation-string lines and their neighbours, so no line this fix changed is rewritten and the main-tree file was kept as committed. The fix commit holds exactly the config file, the pin and the anchors file.
+
+Recorded 2026-11-07T18:24:41Z.
 
 Verdict: pass
