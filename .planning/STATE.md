@@ -6,10 +6,10 @@ current_phase: 51
 current_phase_name: Review, Release & Publication
 status: executing
 stopped_at: Phase 50 complete, ready to plan Phase 51
-last_updated: "2026-11-07T21:03:26.832Z"
+last_updated: "2026-11-07T21:06:45.150Z"
 last_activity: 2026-11-07
-last_activity_desc: Phase 50 complete, transitioned to Phase 51
-state_head: 7d08fe343e1e4380253dbb8b343100516257942c
+last_activity_desc: Phase 51 execution started
+state_head: c320bd09356af6e1f07fdbfc415b033d3ea49621
 progress:
   total_phases: 2
   completed_phases: 1
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg9)
 
 **Core value:** Every behavior the fork adds on top of upstream is pinned by an automated test that passes against ClickHouse `latest` with client V2, so the fork can be changed or rebased without silently breaking production pipelines.
-**Current focus:** Phase 50 — Help Text, Partition Close & Document Fixes
+**Current focus:** Phase 51 — Review, Release & Publication
 
 ## Current Position
 
-Phase: 51 (Review, Release & Publication) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-07 — Phase 50 complete, transitioned to Phase 51
+Phase: 51 (Review, Release & Publication) — EXECUTING
+Plan: 1 of 4
+Status: Executing Phase 51
+Last activity: 2026-11-07 — Phase 51 execution started
 
 Progress: [█████░░░░░] 50%
 
