@@ -21,7 +21,7 @@
 | E-04 | TMO-01, TMO-02 | 50-01 | pass |
 | E-05 | LIF-01 | 50-02 | pass |
 | E-06 | LIF-01 | 50-02 | pass |
-| E-07 | LIF-01, DOC-02 | 50-02 | pending (plan 50-02) |
+| E-07 | LIF-01, DOC-02 | 50-02 | pass |
 | E-08 | FIX-01, DOC-01, DOC-02, TMO-01, TMO-02, LIF-01 | 50-03 | pending (plan 50-03) |
 | E-09 | TMO-01, TMO-02, LIF-01, FIX-01 | 50-04 | pending (plan 50-04) |
 | E-10 | TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02 | 50-04 | pending (plan 50-04) |
@@ -366,5 +366,60 @@ lif_fix_commit: 9ec75501e91ed12248afb0d933aa1e91b63c2b33
 The pin ran green with a byte-identical test file (the sha256 equals the red run's) and the neighbour classes `ProxySinkTaskStopUnitTest` and `SourcePlanningIdGuardUnitTest` ran 24 cases green. The fix commit holds exactly `ClickHouseSinkTask.java` (8 added and 5 deleted lines: the proxy removal in a `try`, the strategy close in the `finally`, no `catch`, no comment), the pin and `fork-anchors.txt`.
 
 Recorded 2026-11-07T18:31:10Z.
+
+Verdict: pass
+
+### E-07: close(partitions) fix gate and FORK-DELTA item 13
+
+Backs: LIF-01, DOC-02 for item 13, ROADMAP Phase 50 criterion 2 (the fix is gated on its own tree, and FORK-DELTA no longer lists the `close(partitions)` residual).
+
+```sh
+git diff --quiet 9ec75501e91ed12248afb0d933aa1e91b63c2b33 HEAD -- src
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun > /tmp/gsd50/exec/testunit-lif-gate.log 2>&1
+rm -rf /tmp/gsd50/exec/xml-lif-gate-testunit && cp -R build/test-results/testUnit /tmp/gsd50/exec/xml-lif-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py dump /tmp/gsd50/exec/xml-lif-gate-testunit /tmp/gsd50/exec/status-lif-gate-testunit.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-lif-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py failed /tmp/gsd50/exec/xml-lif-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py delta /tmp/gsd50/exec/status-tmo-gate-testunit.tsv /tmp/gsd50/exec/status-lif-gate-testunit.tsv .planning/phases/50-help-text-partition-close-document-fixes/50-lif-expected-added.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-lif-gate-testunit --class .ClickHouseSinkTaskStopUnitTest   # and the three other classes
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py apply .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json fd_item13 fd_line39
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py check .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json fd_item13 fd_line39
+git add docs/FORK-DELTA.md
+git commit -F /tmp/gsd50/exec/msg-lif-docs.txt
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py same 9ec75501e91ed12248afb0d933aa1e91b63c2b33 .planning/phases/50-help-text-partition-close-document-fixes/50-doc-edits.json fd_item13 fd_line39
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-doc-tool.py ids 8d7d5d6ac14ce2a8f1146245af003b8773d6bade 14e00c7ac97f01b6cb53bcd0fafa072f81734c6c --only item13
+python3 -I .planning/milestones/v1.7.0_gg8-phases/49-release-publication/49-id-scan.py 14e00c7ac97f01b6cb53bcd0fafa072f81734c6c docs/FORK-DELTA.md
+grep -cF 'so a throw from the first skips the second' /tmp/gsd50/exec/fd-d1.md   # FORK-DELTA at the docs commit
+grep -n 'close(partitions)' /tmp/gsd50/exec/fd-d1.md
+git diff -U0 9ec75501e91ed12248afb0d933aa1e91b63c2b33 14e00c7ac97f01b6cb53bcd0fafa072f81734c6c -- docs/FORK-DELTA.md   # the + lines to /tmp/gsd50/exec/added-d1.txt
+python3 -I .planning/milestones/v1.7.0_gg8-phases/49-release-publication/49-hygiene-check.py --strict /tmp/gsd50/exec/added-d1.txt
+```
+
+```text
+gate_testunit_exit: 0
+gate_testunit_tests: 2352
+gate_testunit_failures: 0
+gate_testunit_errors: 0
+gate_testunit_skipped: 2
+lif_delta: delta: removed=0 added=7 expected=7 match=yes
+stop_pin_tests: 14
+tmo_pin_tests: 32
+debezium_tests: 37
+id_guard_tests: 18
+docs_apply: OK apply: fd_item13 fd_line39
+docs_check: OK check: fd_item13 fd_line39
+item13_docs_commit: 14e00c7ac97f01b6cb53bcd0fafa072f81734c6c
+docs_same: OK same: fd_item13 fd_line39
+item13_ids: OK ids
+fd_ids_d1: ids: hits=729
+residual_sentence_count: 0
+close_partitions_lines_ok: yes
+added_lines_hygiene: OK hygiene (strict): 1 files, 0 hits
+```
+
+The gate count is the E-04 figure of 2345 plus the seven expected rows; no JVM crash file was left in the repository root. The docs commit holds only `docs/FORK-DELTA.md`; item 13 now says that `close(partitions)` runs `deliveryStrategy.close` in a `finally` with its pin, and that the case where both steps throw is not pinned; the writer row counts four residuals.
+
+Recorded 2026-11-07T18:32:20Z.
 
 Verdict: pass
