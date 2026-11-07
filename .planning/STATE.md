@@ -6,10 +6,10 @@ current_phase: 50
 current_phase_name: Help Text, Partition Close & Document Fixes
 status: executing
 stopped_at: Roadmap created for milestone v1.7.0_gg9 (Phases 50-51, 10/10 requirements mapped)
-last_updated: "2026-11-07T17:11:59.330Z"
+last_updated: "2026-11-07T18:04:31.376Z"
 last_activity: 2026-11-07
-last_activity_desc: Roadmap created for v1.7.0_gg9 (Phases 50-51, 10/10 requirements mapped)
-state_head: 4ea56de735bb915d50241ce8d7149b2936248e2b
+last_activity_desc: Phase 50 execution started
+state_head: bbdc4c6554481dce411184f408542e2a0bf51d76
 progress:
   total_phases: 2
   completed_phases: 0
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg9)
 
 **Core value:** Every behavior the fork adds on top of upstream is pinned by an automated test that passes against ClickHouse `latest` with client V2, so the fork can be changed or rebased without silently breaking production pipelines.
-**Current focus:** Phase 50 — Help Text, Partition Close & Document Fixes. The `clickhouseClientInsertTimeoutMs` help text gets the `async=false` scope of the client V2 progress limit and the condition under which ClickHouse drops a retried duplicate, `close(partitions)` gets its `finally`, and CHANGELOG and FORK-DELTA describe the #870 fix, `v1.7.0_gg8` as published, and no older planning identifier.
+**Current focus:** Phase 50 — Help Text, Partition Close & Document Fixes
 
 ## Current Position
 
-Phase: 50 (Help Text, Partition Close & Document Fixes) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-11-07 — Roadmap created for v1.7.0_gg9 (Phases 50-51, 10/10 requirements mapped)
+Phase: 50 (Help Text, Partition Close & Document Fixes) — EXECUTING
+Plan: 1 of 4
+Status: Executing Phase 50
+Last activity: 2026-11-07 — Phase 50 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
