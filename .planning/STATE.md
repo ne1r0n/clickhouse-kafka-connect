@@ -5,16 +5,16 @@ milestone_name: "#870 Fix Release"
 current_phase: 50
 current_phase_name: Help Text, Partition Close & Document Fixes
 status: executing
-stopped_at: Completed 50-02-PLAN.md
-last_updated: "2026-11-07T18:33:02.997Z"
+stopped_at: Completed 50-03-PLAN.md
+last_updated: "2026-11-07T18:37:01.803Z"
 last_activity: 2026-11-07
 last_activity_desc: Phase 50 execution started
-state_head: a6689f9be9548cc56fccb95399c6f140a9f19cb5
+state_head: 3294178baf9dd95b1099dff8422c1e5f9830441a
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg
 ## Current Position
 
 Phase: 50 (Help Text, Partition Close & Document Fixes) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-11-07 — Phase 50 execution started
 
@@ -258,6 +258,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 44 P05 | 12 min | 3 tasks | 9 files |
 | Phase 50 P01 | 23 min | 2 tasks | 5 files |
 | Phase 50 P02 | 4 min | 2 tasks | 6 files |
+| Phase 50 P03 | 3 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -402,6 +403,8 @@ Placement:
 Measured at roadmap time (2026-11-07): `git rev-list --left-right --count origin/custom_build...sync/v1.7.0` read `1 22` against the last fetched `origin/custom_build` (`3f09b98d`), and `3f09b98d` is not an ancestor of the local branch. `InsertTimeoutHelpTextPinUnitTest` pins the progress clause as a required phrase and has no row for the duplicate clause. FORK-DELTA item 13 names the `close(partitions)` residual. The publication path (tag, publish run, gg9 archive allow-list, rollback tag) is not named by any requirement and is settled with the user at Phase 51 plan time.
 - [Phase 50]: Help text states token reuse in every mode except exactlyOnce=false with ignorePartitionsWhenBatching=true, and that ClickHouse drops a retried batch only when the target table keeps a deduplication log (50-01, TMO-01/TMO-02)
 - [Phase 50]: ClickHouseSinkTask.close(partitions) runs the delivery strategy close in a finally after the partition removal, with no catch, so the removal exception still reaches the worker; the both-throw case is not pinned (50-02, LIF-01)
+- [Phase 50]: Plan 50-03: decision A-1 (five paragraphs only) applied literally; whole-file frozen id scan reads 660, requirement IDs outside the five paragraphs stay
+- [Phase 50]: Plan 50-03: the row 48 fork-anchors pointer was reworded with a context anchor because row 49 carries the same phrase and keeps its identifiers
 
 ### Pending Todos
 
@@ -446,8 +449,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-07T18:33:02.972Z
-Stopped at: Completed 50-02-PLAN.md
+Last session: 2026-11-07T18:37:01.777Z
+Stopped at: Completed 50-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
