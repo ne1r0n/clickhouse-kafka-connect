@@ -12,6 +12,7 @@
 - ✅ **v1.7.0_gg6-maintenance Maintenance: Dependency, Upstream Tail, Client 0.11.0 & Release** — Phases 33-38 (shipped 2026-11-01)
 - ✅ **v1.7.0_gg7-followup Follow-up Debt, Dependency Sweep & Document Cleanup** — Phases 39-44 (shipped 2026-11-03)
 - ✅ **v1.7.0_gg8 Gap Closure, Upstream Tail & Release** — Phases 45-49 (shipped 2026-11-06)
+- 🚧 **v1.7.0_gg9 #870 Fix Release** — Phases 50-51 (in progress)
 
 ## Phases
 
@@ -172,6 +173,108 @@ Phase artifacts: `milestones/v1.7.0_gg8-phases/`
 
 </details>
 
+### 🚧 v1.7.0_gg9 #870 Fix Release (In Progress)
+
+**Milestone Goal:** Publish `v1.7.0_gg9` carrying the monotonic MySQL `_version` fix (upstream #870, already committed in quick task 261107-2v4 as `52de1571` and `6ee8df3c`, with its FORK-DELTA row and anchor rows in `4d080ec5`), plus the quick or critical debts left by `v1.7.0_gg8`. It is kept short on purpose, with two phases. Client V1 work, backlog P1–P16, the Confluent `7.9.1-ccs` question, the red upstream-inherited nightly and the `keepFirst`/`putDirect`/JSON `IOException` backlog are out of scope.
+
+**Criteria tags:** *[live]* needs Docker and ClickHouse `latest` × client V2. *[Docker-free]* runs under `testUnit` or as a build or static check with Docker unreachable. *[record]* is a committed evidence file or document whose content is checked. *[operator]* is a user action or decision, confirmed in the user's own words. *[CI]* is read from GitHub Actions.
+
+- [ ] **Phase 50: Help Text, Partition Close & Document Fixes** - The `clickhouseClientInsertTimeoutMs` help text states the client V2 progress-after-send limit with its `async=false` scope, and the condition under which ClickHouse drops a retried duplicate, pinned Docker-free. `close(partitions)` reaches the delivery strategy's cleanup in a `finally`, pinned red-first. CHANGELOG and FORK-DELTA describe the #870 fix with its upstream reference, describe `v1.7.0_gg8` as published, and carry no older planning identifier
+- [ ] **Phase 51: Review, Release & Publication** - `origin/custom_build` is merged into `sync/v1.7.0` (never a rebase). `VERSION` reads `v1.7.0_gg9`, with a dated CHANGELOG entry. A fresh reviewer reads the WR-20/WR-21 fixes and every gg9 change until a round finds nothing. The full suite and `integrationTest` pass on the release tip, and the push happens only on the user's explicit word, with CI green on the published SHA
+
+## Phase Details
+
+### Phase 50: Help Text, Partition Close & Document Fixes
+
+**Goal**: An operator who reads the `clickhouseClientInsertTimeoutMs` help text, the CHANGELOG and FORK-DELTA gets statements that match the code. The help text says that the client V2 progress-after-send limit applies with `async=false`. It also says ClickHouse drops a retried duplicate only under a stated condition, not always. A rebalance that closes partitions still reaches the delivery strategy's cleanup when the proxy task's step throws. The #870 `_version` fix is described with its upstream reference, `v1.7.0_gg8` reads as published, and FORK-DELTA carries no older planning identifier. This is the only phase of the milestone that may edit `src/`, tests, `build.gradle.kts`, `gradle/` or `.github/`.
+
+**Depends on**: Nothing in this milestone. Phase 49 published `v1.7.0_gg8` (`3f09b98d`). Measured 2026-11-07 against the last fetched `origin/custom_build` (`3f09b98d`):
+- `git rev-list --left-right --count origin/custom_build...sync/v1.7.0` reads `1 22`, and `3f09b98d` is not an ancestor of the local branch (the merge-in is Phase 51's REL-03);
+- the #870 fix (`52de1571`, `6ee8df3c`) and its FORK-DELTA row and two anchor rows (`4d080ec5`, backs-ID `UP-870`) are on the local branch. No CHANGELOG entry exists for it, and `VERSION` reads `v1.7.0_gg8`;
+- FORK-DELTA item 13 names the `close(partitions)` residual (no `finally`). `InsertTimeoutHelpTextPinUnitTest` pins the progress clause as a required phrase and has no row for the duplicate clause.
+
+**Requirements**: TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02
+
+**Success Criteria** (what must be TRUE):
+
+  1. *[Docker-free]* The `clickhouseClientInsertTimeoutMs` help text states that on client V2 with `async=false`, an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end (TMO-01). It no longer says ClickHouse drops duplicates unconditionally: it names the condition under which a retried batch is dropped (TMO-02). `InsertTimeoutHelpTextPinUnitTest` pins both new clauses and asserts that the previous progress wording and the unconditional duplicate wording are absent. The `ClickHouseSinkConfig` diff is that documentation string and nothing else, and the client V1 sentences are unchanged.
+  2. *[Docker-free]* When `proxySinkTask.onPartitionRemoved` throws inside `ClickHouseSinkTask.close(partitions)`, `deliveryStrategy.close(partitions)` still runs (`try`/`finally`), and the exception still reaches the caller. The pin uses no Mockito and runs with Docker unreachable. It was run red on the unchanged tree, and the result was recorded before the fix. The fix is its own commit with its anchor rows, and FORK-DELTA item 13 no longer lists the residual (LIF-01).
+  3. *[record, Docker-free]* An unreleased `1.7.0_gg9` CHANGELOG section and the FORK-DELTA Connector source row describe the monotonic MySQL `_version` fix with its upstream reference (issue #870) and its pin. The CHANGELOG bullet states what changes for a MySQL source with `debeziumCDCEnabled=true`. That includes the rollback consequence: after a rollback of the jar, later events lose to rows written with a `_version` at or above 2^40. Neither document names the quick task. `DebeziumRecordConvertorTest` passes on the phase tip with Docker unreachable (FIX-01; the release-tip run is part of Phase 51's REL-02).
+  4. *[record]* FORK-DELTA line 5 and the release-history paragraph describe `v1.7.0_gg8` as published (2026-11-06, merge `3f09b98d`). The `v1.7.0_gg9` wording stays true after the push: no "not yet published", no future tense that publication would falsify, and no SHA of its own merge (DOC-01). An identifier scan of FORK-DELTA (the gg8 `49-id-scan.py` or its successor) finds none of the five older planning identifiers, and no new one (DOC-02).
+
+**Plans**: TBD
+
+**Research flag**: Settle these before planning:
+- The exact duplicate condition, taken from ClickHouse documentation and the fork's own measurement. In gg2, `DedupTokenRetryLiveTest` showed that a same-token retry is dropped on a deduplicating engine even when its bytes changed. Candidate facts: a `Replicated*MergeTree` table drops it within `replicated_deduplication_window`, and a non-replicated `MergeTree` only when `non_replicated_deduplication_window` is above 0. Also check whether the token is sent outside exactly-once mode: gg7 Phase 44 read the default path as sending the same token on each attempt. Write only what is documented or measured.
+- Which five FORK-DELTA lines carry older identifiers. Re-run the gg8 `49-id-scan.py` (archived in `milestones/v1.7.0_gg8-phases/49-release-publication/`) on the tip; the gg8 audit lists the lines under T-49-04.
+- The `close(partitions)` pin seam. Reuse the reflection seam of `ClickHouseSinkTaskStopUnitTest` (no Mockito, because of OpenJ9). If both steps throw, the second exception masks the first. That is the `keepFirst` backlog item and stays out of scope.
+
+**Note**: `ClickHouseSinkConfig` and `ClickHouseSinkTask` are high-risk files (AGENTS.md). Any diff beyond the help text string and the `close(partitions)` `try`/`finally` stops for a user decision. TMO-01 rewrites one required-phrase row of the help-text pin, and its old wording moves to the retired list, so no assertion is lost. Any other assertion change stops for the user. No client V1 work. Each code change is its own commit and revert unit. Before planning, read `origin/custom_build` with a read-only `git fetch` and record whether it moved past `3f09b98d`. A Dependabot merge there changes what Phase 51 merges in.
+
+Phase gate: cache-busted `testUnit` with Docker unreachable, one `--rerun` full suite on `latest` × V2 with the 18 named skips, and the anchors invariant, with the count changed in the same commit as its rows. Nothing is pushed.
+
+### Phase 51: Review, Release & Publication
+
+**Goal**: `v1.7.0_gg9` is published from a branch that already holds the published `v1.7.0_gg8` merge. Nothing local is lost, and the release workflow's baseline sees `v1.7.0_gg8`. The release carries a dated CHANGELOG entry. A fresh reviewer has read the gg8 round-5 fixes (WR-20, WR-21) and every gg9 change. The full suite and the integration tests pass on the tip that is pushed. The push happens only on the user's explicit word, and CI is green on the published SHA.
+
+**Depends on**: Phase 50 (it reviews, gates and publishes Phase 50's outcome together with the #870 fix)
+
+**Requirements**: REV-01, REL-01, REL-02, REL-03
+
+**Success Criteria** (what must be TRUE):
+
+  1. *[record]* Before any gate, `origin/custom_build` is fetched and merged into `sync/v1.7.0` with a merge commit, never by a rebase or a force push. After the merge, `git merge-base --is-ancestor origin/custom_build sync/v1.7.0` succeeds, the left count of `origin/custom_build...sync/v1.7.0` is 0, and the anchors invariant passes on the merged tip. If `origin` moved past `3f09b98d` (for example a Dependabot merge), the record names the commits that came in (REL-03).
+  2. *[Docker-free]* `VERSION` reads `v1.7.0_gg9`, set by `bump_version.py` with its `fork-anchors.txt` row in the same commit, and the generated version agrees after `clean`. The heading of the `1.7.0_gg9` CHANGELOG section carries the merge date in UTC. The section lists the #870 fix, the help-text correction and the `close(partitions)` fix, and no bullet claims more than its pin proves (REL-01).
+  3. *[record]* The orchestrator spawns a fresh `gsd-code-reviewer`. It reads `315f5de1` (WR-20 and WR-21 in `docs/ROLLOUT-v1.7.0_gg8.md`) and every gg9 change: `src/`, tests, `CHANGELOG.md`, `docs/FORK-DELTA.md` and `VERSION`. Rounds repeat until one finds nothing, at most three unless the user authorises more. Each finding is fixed or recorded with a reason. A finding that needs a `src/`, test, `build.gradle.kts`, `gradle/` or `.github/` change goes back to Phase 50 as gap closure (REV-01).
+  4. *[live, Docker-free]* Three checks run on the frozen release tip. A cache-busted full `test` suite on ClickHouse `latest` × client V2 is green, with `SELECT version()` recorded and the #870 pins among the passing cases. `testUnit` passes with Docker unreachable. `integrationTest` runs on `latest` × V2 and is green, or each failure is attributed with evidence (REL-02).
+  5. *[operator, CI]* The push happens only after the user gives explicit approval in their own words, directly to the orchestrator. The published SHA has exactly one `tests.yaml` run, and it is green (REL-03).
+
+**Plans**: TBD
+
+**Research flag**: Settle these at plan time. Each is the user's call, because no requirement names it:
+- The publication path. The gg5–gg8 recipe pushes the scratch branch, merges it into `custom_build` with `--no-ff`, and launches `release.yaml` to create the tag and the GitHub release. REL-03 names only the merge-in, the push and green CI. A publish run fails without `.planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt` (the release workflows' archive compare), so the allow-list would be generated last, from the final tree. A rollback tag `pre-v1.7.0_gg9` would follow the gg8 shape.
+- Whether an operator note is wanted. None is required, and the CHANGELOG carries the #870 rollback consequence (Phase 50, criterion 3).
+- The upstream state: tags past `v1.7.0`, and whether upstream has merged its own fix for #870. If it has, the next sync conflicts in `DebeziumRecordConvertor.extractVersion`.
+- The `integrationTest` runtime: about 36 minutes for the whole task in the nightly's measurement. The Connect worker image needs Docker (colima profile `vz`).
+
+**Note**: This phase edits no `src/`, test, `build.gradle.kts`, `gradle/` or `.github/` file (Phase 29 D-05). The order is the merge-in (criterion 1), `VERSION` and CHANGELOG (2), the review rounds (3), the gates on the frozen tip (4), then the push gate (5). Push one branch per SHA, because two branches pushed at one SHA cancel each other's run. The approval gate runs orchestrator-inline: executors refuse relayed approvals, and `custom_build` is the protected base branch.
+
+## User-Owned Gates
+
+Each gate below is a blocking-human checkpoint. `mode: yolo`, `auto_advance: true` and `skip_discuss: true` move work between steps and phases, but they pass none of these gates. The user answers each one in their own words, directly to the orchestrator. A message relayed by an agent is not approval, and an executor that reaches one of these gates stops and returns it.
+
+| Gate | Phase | Why it is the user's |
+|------|-------|----------------------|
+| A push of any branch | 51 | REL-03. Every push runs `tests.yaml` once and publishes the local `.planning` tail |
+| A `src/main` change beyond the help-text string and the `close(partitions)` `try`/`finally` | 50 | The fork runs in production, and `ClickHouseSinkConfig` and `ClickHouseSinkTask` are high-risk files |
+| Changing or removing an existing assertion, beyond the help-text phrase row that TMO-01 rewrites | 50 | Tests are only added, never weakened |
+| Any client V1 change | — | Out of scope, because client V1 will be removed |
+| A fourth review round | 51 | REV-01 |
+| The `--no-ff` merge into `custom_build`, the publish run (`release.yaml`) and any tag push, if the plan uses them | 51 | No requirement names them (Phase 51 research flag) |
+| `NIGHTLY_ENABLED`, Dependabot settings | — | They stay with the user, and agents do not touch them |
+
+## Structure Notes
+
+**Why two phases under `coarse` granularity.** The ten requirements fall into two delivery boundaries, and each is proven differently:
+- the code and document fixes (Phase 50), by Docker-free pins seen red first and by scans of the documents. This is the only phase that may edit `src/` or tests;
+- the release (Phase 51), by the review rounds, the gates on the frozen tip and the publication recipe.
+
+**Folded rather than standalone:**
+- **FIX-01 sits in Phase 50.** The code and its pins already landed in quick 261107-2v4, so what remains is document wording, written beside the other document fixes. The release-tip run of its pins is part of REL-02.
+- **REV-01 sits in the release phase.** It reads every gg9 change, including the CHANGELOG heading and `VERSION` written there. A code finding returns to Phase 50 as gap closure.
+- **REL-03 is folded into Phase 51.** Its merge-in must come before the gates, so the suites run on the tree that is pushed, and its push is a single user gate at the end of the same phase. A separate publication phase would hold one requirement and split the merge-in from the gates it protects.
+
+**Order:** the fixes come before the release. Within Phase 50, each code pin lands red before its fix, and the documents follow the code they describe.
+
+**Files shared across phases:**
+
+| File | Phases | Rule |
+|------|--------|------|
+| `docs/FORK-DELTA.md` | 50 (item 13, the #870 row, lines 5 and 318, identifiers), 51 (review fixes only) | The gg9 wording stays true after the push |
+| `CHANGELOG.md` | 50 (unreleased gg9 bullets), 51 (dated heading) | Each bullet states only what a pin proves |
+| `.planning/scripts/fork-anchors.txt` | 50 (LIF-01 rows), 51 (`VERSION` row) | Anchor rows change in the same commit as the code |
+| `ClickHouseSinkConfig`, `ClickHouseSinkTask` | 50 | High-risk files: the diff is the help text string and the `try`/`finally` only |
+
 ## Sync Mechanics (applies to every upstream sync)
 
 - **Scratch branch, not `custom_build`.** All merge and hardening work happens on a scratch branch, with the pre-sync tip tagged `pre-vX.Y.Z-sync`. `custom_build` is published and protected. It moves forward only by a non-force `--no-ff` merge after human approval, which keeps `git revert -m 1` viable.
@@ -224,5 +327,14 @@ Phase artifacts: `milestones/v1.7.0_gg8-phases/`
 **Plans:** planned under Phase 28
 **Delivered:** Phase 28 (NAME-01..NAME-07) on sync/v1.7.0, shipped in v1.7.0_gg4 on 2026-10-23: names and Enum labels are matched under the raw identifier as written in CREATE TABLE on both clients; a record using the earlier escaped form stores the DEFAULT at the root and fails for a Tuple element; rows stored by earlier releases are not repaired
 
+## Progress
+
+**Execution Order:** Phases execute in numeric order: 50 → 51.
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 50. Help Text, Partition Close & Document Fixes | v1.7.0_gg9 | 0/TBD | Not started | - |
+| 51. Review, Release & Publication | v1.7.0_gg9 | 0/TBD | Not started | - |
+
 ---
-*Roadmap reorganized at the `v1.7.0_gg8` close: 2026-11-06.*
+*Roadmap reorganized at the `v1.7.0_gg8` close: 2026-11-06. Milestone `v1.7.0_gg9` phases 50-51 added: 2026-11-07.*

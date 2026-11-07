@@ -51,11 +51,22 @@ Not scheduled: the `keepFirst` idiom in `stop()`, the first-put matrix through `
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| FIX-01 | Phase 50 | Pending |
+| TMO-01 | Phase 50 | Pending |
+| TMO-02 | Phase 50 | Pending |
+| LIF-01 | Phase 50 | Pending |
+| DOC-01 | Phase 50 | Pending |
+| DOC-02 | Phase 50 | Pending |
+| REV-01 | Phase 51 | Pending |
+| REL-01 | Phase 51 | Pending |
+| REL-02 | Phase 51 | Pending |
+| REL-03 | Phase 51 | Pending |
 
 **Coverage:**
-- v1 requirements: 9 total
-- Mapped to phases: 0
-- Unmapped: 9 ⚠️
+- v1 requirements: 10 total (the count read 9 when the requirements were defined; the list holds 10 IDs)
+- Mapped to phases: 10
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-07*
+*Traceability filled: 2026-11-07, at the creation of the `v1.7.0_gg9` roadmap (Phases 50-51)*
