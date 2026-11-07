@@ -22,7 +22,7 @@
 | E-05 | REV-01 | 51-02 | pass |
 | E-06 | REV-01 | 51-02 | pass |
 | E-07 | REV-01 | 51-02 | pass |
-| E-08 | REL-02 | 51-03 | pending (plan 51-03) |
+| E-08 | REL-02 | 51-03 | pass |
 | E-09 | REL-02 | 51-03 | pending (plan 51-03) |
 | E-10 | REL-02 | 51-03 | pending (plan 51-03) |
 | E-11 | REL-02 | 51-03 | pending (plan 51-03) |
@@ -433,5 +433,80 @@ docs_frozen: yes
 pending_verdicts: none
 disposition_commit: 0c1e83623942eac6313a5eab9a2fe6796163cfef
 ```
+
+Verdict: pass
+
+### E-08: The gg9 archive allow-list is generated last from the final tree and the local compare passes in both polarities
+
+Backs: REL-02 (the allow-list `release.yaml` reads for `VERSION` `v1.7.0_gg9`), ROADMAP Phase 51 criterion 4, U-1, G-1, G-2.
+
+```sh
+git diff --quiet 0c1e83623942eac6313a5eab9a2fe6796163cfef HEAD -- src build.gradle.kts settings.gradle.kts gradle README.md LICENSE config .github VERSION CHANGELOG.md docs
+git tag --merged HEAD --list 'v*' | python3 -I .github/scripts/baseline_tag.py "$(tr -d '[:space:]' < VERSION)"
+mkdir /tmp/gsd51/w/final-base-src /tmp/gsd51/w/final-tip-src /tmp/gsd51/w/final-arch
+git archive v1.7.0_gg8 | tar -x -C /tmp/gsd51/w/final-base-src
+git archive HEAD | tar -x -C /tmp/gsd51/w/final-tip-src
+(cd /tmp/gsd51/w/final-base-src && env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain createConfluentArchive)
+(cd /tmp/gsd51/w/final-tip-src && env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain createConfluentArchive)
+python3 -I .github/scripts/compare_confluent_archives.py final-arch/base.zip final-arch/tip.zip final-arch/empty.txt
+python3 -I .github/scripts/compare_confluent_archives.py final-arch/base.zip final-arch/tip.zip .planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt
+python3 -I 51-allowlist-check.py rows|cover (list, comment-only compare output)
+three mutations on copies: a stale row, the Version.class row dropped, a "*.class" row
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun --tests '*CompareConfluentArchivesScriptUnitTest' --tests '*ReleaseWorkflowGuardUnitTest' --tests '*AllowListWildcardRuleUnitTest'
+git add .planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt && git commit -F <message>
+```
+
+```text
+tip_head: 9e09a2f3aab2134698f1c99160b0f4d8f07a1382
+docs_frozen_tip: 0c1e83623942eac6313a5eab9a2fe6796163cfef
+archive_inputs_unchanged_since_freeze: yes
+baseline_tag: v1.7.0_gg8
+workflow_allowlist_path_matches: yes
+final_base_verify_line: verifyConfluentArchive: 7935 inner entries, no nested jar, no Kafka API class
+final_tip_verify_line: verifyConfluentArchive: 7935 inner entries, no nested jar, no Kafka API class
+final_base_entries: 7935
+final_tip_entries: 7935
+final_tip_bytes: 13573202
+final_java: default toolchain, IBM JDK 17 (Semeru, OpenJ9)
+empty_compare_exit: 1
+empty_compare_totals: totals files-a 7515 files-b 7515 only-a 0 only-b 0 changed 8 same 7507
+empty_compare_unallowed: 8
+empty_compare_paths: META-INF/MANIFEST.MF; com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.class; com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.class; com/clickhouse/kafka/connect/sink/Version.class; com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor$1.class; com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor.class; com/clickhouse/kafka/connect/sink/db/helper/ClickHouseHelperClient.class; com/clickhouse/kafka/connect/util/jmx/SinkTaskStatistics.class
+empty_compare_version_changes: none
+empty_compare_manifest: MANIFEST.MF: differs only in Implementation-Version
+unexpected_differences: none
+list_rows: OK rows=8
+list_rows_count: 8
+list_cover: OK differences=8 covered=8 uncovered=0 overlapping=0 stale_rows=0
+wildcard_rows: 0
+two_segment_rule: ok
+header_line1_ok: yes
+list_compare_exit: 0
+list_compare_result: RESULT: PASS
+compare_summary: exit 0, 0 unallowed, 0 stale rows, baseline v1.7.0_gg8, allow-list .planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt
+list_compare_manifest: MANIFEST.MF: differs only in Implementation-Version
+list_compare_nested_jars: 0
+list_compare_kafka_classes: 0
+mutation_stale: exit=1 STALE-ROW zz/nothing/*
+mutation_deleted: exit=1 UNALLOWED CHANGED com/clickhouse/kafka/connect/sink/Version.class
+mutation_wildcard: exit=2 ERROR: a glob must start with a literal path prefix; one that starts with a wildcard (* ? [) is not anchored to a path and is refused
+projection_equal: no
+projection_difference_note: the research projection held seven paths; the measured set adds com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor$1.class, owned by the #870 source change of DebeziumRecordConvertor (the synthetic switch map of its enum switch, which the research did not count; its class bytes differ only in the line number table, javap shows line 150 against line 155, because the source lines moved), so the totals read changed 8 same 7507 instead of changed 7 same 7508; the other seven paths equal the projection
+guards_exit: 0
+guards_failed: OK failed: 0 failing testcases, 0 expected
+compare_xml: OK junit build/test-results/testUnit class *CompareConfluentArchivesScriptUnitTest: tests=58 failures=0 errors=0 skipped=0 files=1
+relguard_xml: OK junit build/test-results/testUnit class *ReleaseWorkflowGuardUnitTest: tests=38 failures=0 errors=0 skipped=0 files=1
+wildcard_xml: OK junit build/test-results/testUnit class *AllowListWildcardRuleUnitTest: tests=14 failures=0 errors=0 skipped=0 files=1
+allowlist_commit: 7138c53ed6aa6f747807712ac2d598c474cf752c
+allowlist_commit_files: .planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt
+generated_last: yes
+hygiene_scan: clean
+secrets_scan: clean
+```
+
+The research projected seven rows and `changed 7`; the measurement is eight (`changed 8`), the one extra being an inner class of a changed connector class, which the gg8 list also carried as an exact row. It has an owner, so it is a recorded finding (G-1), not an unexplained difference. Neither archive is a shipped asset: both were built locally from clean exports, each with its own wrapper, and the runner compare decides at release time.
+
+Recorded 2026-11-07T21:53:30Z.
 
 Verdict: pass
