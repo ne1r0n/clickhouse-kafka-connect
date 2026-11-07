@@ -23,7 +23,7 @@
 | E-06 | LIF-01 | 50-02 | pass |
 | E-07 | LIF-01, DOC-02 | 50-02 | pass |
 | E-08 | FIX-01, DOC-01, DOC-02, TMO-01, TMO-02, LIF-01 | 50-03 | pass |
-| E-09 | TMO-01, TMO-02, LIF-01, FIX-01 | 50-04 | pending (plan 50-04) |
+| E-09 | TMO-01, TMO-02, LIF-01, FIX-01 | 50-04 | pass |
 | E-10 | TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02 | 50-04 | pending (plan 50-04) |
 
 ### E-01: Pre-flight and baseline on the untouched base
@@ -488,5 +488,78 @@ int9_disposition: stale-locator-resolved
 Decision A-1 (user-confirmed: five paragraphs only) is applied as stated: rows 48 and 55 and items 14 and 17 are reworded to zero identifier hits (item 13 was cleared in the previous plan), no other line changes its identifier multiset, and the whole-file frozen scan reads 660. INT-9 of the gg8 milestone audit cites FORK-DELTA line 5 and line 318 of the audited tree; line 318 there is the gg8 release paragraph, which 01ee8893 rewrote as published and 4d080ec5 moved to line 319 (line 318 is blank at the base), so that locator is stale and already resolved; line 5's future-tense clause was the only open part, and the documents commit fixes it. The `git diff --name-only HEAD` check of the plan's Task 1 also lists the pre-existing `.planning/state.json` modification, which the objective keeps out of every commit; the two documents are the only other modified paths.
 
 Recorded 2026-11-07T18:35:59Z.
+
+Verdict: pass
+
+### E-09: Phase gate tests: testUnit with Docker unreachable and the full suite on latest x V2
+
+Backs: TMO-01, TMO-02, LIF-01, FIX-01, ROADMAP Phase 50 gate (every test of the phase tip passes with the twelve planned additions and nothing removed, Docker-free and live).
+
+```sh
+git rev-parse HEAD
+git status --porcelain
+md5 -q .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py   # and the five other plan-time files
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py anchors .planning/scripts/fork-anchors.txt --rows 225
+bash .planning/scripts/verify-merge-invariants-selftest.sh > /tmp/gsd50/exec/selftest.log 2>&1
+/bin/bash -c 'PRE_TAG=pre-v1.7.0_gg8 UPSTREAM_REF=83808df9a0993cf49b2ceaa4633c782e550c0180 CONFLICTED_PATHS_FILE=.planning/scripts/conflicted-paths-v1.7.0-tail-3.txt bash .planning/scripts/verify-merge-invariants.sh 12e2cf17cca9f5b17917dd9aceaa38b44f3f8b10 <G> > /tmp/gsd50/exec/tail-gate.log 2>&1; echo "tg_exit=$?" >> /tmp/gsd50/exec/tail-gate.log'   # background
+cat .planning/phases/50-help-text-partition-close-document-fixes/50-tmo-expected-added.tsv .planning/phases/50-help-text-partition-close-document-fixes/50-lif-expected-added.tsv > /tmp/gsd50/exec/expected-phase.tsv
+rm -rf build/test-results/testUnit
+DOCKER_HOST=unix:///nonexistent.sock env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain testUnit --rerun > /tmp/gsd50/exec/testunit-gate.log 2>&1
+rm -rf /tmp/gsd50/exec/xml-gate-testunit && cp -R build/test-results/testUnit /tmp/gsd50/exec/xml-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py dump /tmp/gsd50/exec/xml-gate-testunit /tmp/gsd50/exec/status-gate-testunit.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py failed /tmp/gsd50/exec/xml-gate-testunit
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py delta /tmp/gsd50/exec/status-base-testunit.tsv /tmp/gsd50/exec/status-gate-testunit.tsv /tmp/gsd50/exec/expected-phase.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-gate-testunit --class .InsertTimeoutHelpTextPinUnitTest   # and the three other classes
+rm -rf build/test-results/test
+CLICKHOUSE_VERSION=latest CLIENT_VERSION=V2 env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain test --rerun > /tmp/gsd50/exec/suite-gate.log 2>&1
+rm -rf /tmp/gsd50/exec/xml-gate-suite && cp -R build/test-results/test /tmp/gsd50/exec/xml-gate-suite
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py dump /tmp/gsd50/exec/xml-gate-suite /tmp/gsd50/exec/status-gate-suite.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py junit /tmp/gsd50/exec/xml-gate-suite
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py skips /tmp/gsd50/exec/xml-gate-suite
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-evidence-check.py failed /tmp/gsd50/exec/xml-gate-suite
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py delta /tmp/gsd50/exec/status-base-suite.tsv /tmp/gsd50/exec/status-gate-suite.tsv /tmp/gsd50/exec/expected-phase.tsv
+python3 -I .planning/phases/50-help-text-partition-close-document-fixes/50-testcase-status.py count /tmp/gsd50/exec/status-gate-suite.tsv .DebeziumRecordConvertorTest PASS   # and .DedupTokenRetryLiveTest
+docker run --rm --entrypoint clickhouse clickhouse/clickhouse-server:latest local --query 'SELECT version()'
+docker image inspect --format '{{index .RepoDigests 0}}' clickhouse/clickhouse-server:latest
+```
+
+```text
+gate_head: bffaf2ad62fd7609959d786db64bf5ad557ed41d
+dirty_paths: M .planning/state.json
+plan_files_md5_ok: yes
+anchors_mirror: rows=225 bad=0
+selftest_last_line: selftest: no failures
+tail_gate_started: 2026-11-07T18:46:09Z
+expected_phase_rows: 12
+gate_testunit_docker_host: unix:///nonexistent.sock
+gate_testunit_exit: 0
+gate_testunit_tests: 2352
+gate_testunit_failures: 0
+gate_testunit_errors: 0
+gate_testunit_skipped: 2
+gate_testunit_delta: delta: removed=0 added=12 expected=12 match=yes
+tmo_pin_tests: 32
+stop_pin_tests: 14
+debezium_tests: 37
+id_guard_tests: 18
+gate_suite_exit: 0
+gate_suite_tests: 2955
+gate_suite_failures: 0
+gate_suite_errors: 0
+gate_suite_skipped: 18
+gate_skips: OK skips: named=7 state_mismatch_cases=11 unexpected=0
+gate_suite_delta: delta: removed=0 added=12 expected=12 match=yes
+suite_debezium_pass: count=37
+suite_dedup_pass: count=8
+clickhouse_version: 26.10.3.7
+clickhouse_digest: clickhouse/clickhouse-server@sha256:739e099abd1157390960a59e4532d21781d8fde57e6e4151cb920ea02c30b1ce
+gate_java: default toolchain (OpenJ9 semeru-17.0.9), as at the base
+jvm_crash: no
+```
+
+Both counts are the E-01 baseline plus the twelve expected rows (2340 plus 12 for testUnit, 2943 plus 12 for the suite); each delta against the E-01 dump removes nothing and adds exactly the five help-text rows and the seven `close(partitions)` rows. The server version and the image digest equal the E-01 values, so the baseline and the gate ran against the same ClickHouse image. The invariants self-test ran once before the gate and ended `selftest: no failures` (16 cases, all PASS); the tail gate ran in the background over the range to the gate head and is collected in E-10. Both Gradle runs passed on the first attempt: no hung worker, no JVM crash file in the repository root, no re-run. The self-test, the tail gate and the Gradle runs overlapped in time; all read git objects only apart from the build directory.
+
+Recorded 2026-11-07T19:53:00Z.
 
 Verdict: pass
