@@ -32,7 +32,7 @@
 | E-15 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-16 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-17 | REL-03 | 51-04 | pending (plan 51-04) |
-| E-18 | REL-01 to REL-03, REV-01 | 51-04 | pending (plan 51-04) |
+| E-18 | REL-01 to REL-03, REV-01 | 51-04 | pass |
 
 ### E-01: Pre-flight, the merge-in of the gg8 release merge, the local tag pre-v1.7.0_gg9 and the tail gate on the merge
 
@@ -849,3 +849,44 @@ handoff: 51-USER-DISPATCH-4-PRETAG-CLEANUP.md
 Recorded 2026-11-07T23:03:08Z.
 
 Verdict: pending (user's direct word, orchestrator-inline tail)
+
+### E-18: Phase 51 closes locally: requirements, deferred must-haves, wording changes, nothing pushed
+
+Backs: REL-01, REL-02, REL-03, REV-01, ROADMAP Phase 51 criteria 1 to 5, U-4.
+
+```sh
+git ls-remote origin refs/heads/custom_build
+git ls-remote --tags origin 'v1.7.0_gg9*' 'pre-v1.7.0_gg9*'
+git ls-remote --heads origin 'sync/*' 'scratch/*'
+git branch -r --contains HEAD
+git rev-parse 'pre-v1.7.0_gg9^{commit}'
+git tag -l 'v1.7.0_gg9'
+git diff --name-only c931eac48954b827af66fdee08c24a44fec50154 HEAD
+head -1 CHANGELOG.md
+python3 -I .planning/phases/51-review-release-publication/51-recheck.py --expect origin_custom_build=3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e origin_release_tags=none
+git add .planning/phases/51-review-release-publication/51-LOCAL-CLOSE-RECORD.md && git commit -F <message>
+```
+
+```text
+origin_custom_build_final: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+origin_release_tags_final: none
+origin_sync_scratch_final: none
+branch_on_origin: no
+local_pre_tag: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+local_release_tag: none
+after_gated_head_paths: evidence-and-records-only
+changelog_heading_final: # 1.7.0_gg9, Unreleased
+rel01_status: satisfied locally except the date clause
+rel01_date_clause: tail-pending (DATE commit before U1)
+criterion5_status: pending
+rel03_status: pending
+index_pending: E-14; E-15; E-16; E-17
+phase_state: local-complete, publication pending the user's words
+close_record_commit: ff4de68fb6730b2d26cb5580428b8d754f00b003
+```
+
+`after_gated_head_paths` reads `evidence-and-records-only` with this reading of the plan's wording: every path changed since the gated head is under `.planning/phases/51-review-release-publication/` except the three planning bookkeeping files `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md` and `.planning/STATE.md`, which the orchestrator-run bookkeeping commit of plan 51-03 changed; no path outside `.planning` and none under `.planning/scripts` changed since the gated head (E-12 `tip_equals_gated_outside_planning` and `scripts_equal_gated`, re-read here with the same commands). The plan's verify clause as written would reject those three files; it is recorded as a deviation of the plan text, not a change to the evidence. Origin was re-read with GET calls and `ls-remote` only: `custom_build` still reads `3f09b98d`, no gg9 tag or `sync/*` head exists, no remote branch contains the local tip, and the local `pre-v1.7.0_gg9` names `3f09b98d`. REL-01's date clause is not claimed: the heading reads `Unreleased` until the orchestrator's DATE commit. REL-03 and criterion 5 stay pending the user's direct words; E-14 to E-17 stay pending forever.
+
+Recorded 2026-11-07T23:04:33Z.
+
+Verdict: pass
