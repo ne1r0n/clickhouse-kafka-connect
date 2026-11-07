@@ -25,7 +25,7 @@
 | E-08 | REL-02 | 51-03 | pass |
 | E-09 | REL-02 | 51-03 | pass |
 | E-10 | REL-02 | 51-03 | pass |
-| E-11 | REL-02 | 51-03 | pending (plan 51-03) |
+| E-11 | REL-02 | 51-03 | pass |
 | E-12 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-13 | REL-03 | 51-04 | pending (plan 51-04) |
 | E-14 | REL-03 | 51-04 | pending (plan 51-04) |
@@ -627,6 +627,48 @@ jvm_crash: none
 
 One run, no re-run: Gradle reported `BUILD SUCCESSFUL in 2m 46s` with the `test` task executed (3 executed, 19 up-to-date), 156 XML files, the suite summary `2955 tests, 2937 succeeded, 0 failed, 18 skipped`, and no crash file in the repository root. The total equals E-04's measured suite total, so the bump and the documents added no test. The three #870 name groups sum to exactly the 15 the research counted.
 
-Recorded 2026-11-07T22:22:30Z.
+Recorded 2026-11-07T22:20:40Z (the clock reading of the last measurement; the line first read 22:22:30Z, a time the clock had not reached when the entry was committed, and is corrected here in the E-11 commit).
+
+Verdict: pass
+
+### E-11: integrationTest on latest x V2 from the frozen tip and the go decision
+
+Backs: REL-02 (integrationTest), ROADMAP Phase 51 criterion 4, PL-3, G-4, G-7, G-8, T-51-09, T-51-11.
+
+```sh
+./gradlew --stop
+grep -n 'ARTIFACT_VERSION =' build/generated/sources/version/java/main/com/clickhouse/kafka/connect/sink/Version.java
+rm -rf build/test-results/integrationTest
+CLICKHOUSE_VERSION=latest CLIENT_VERSION=V2 env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain integrationTest
+./gradlew --stop; rm -rf build/test-results/integrationTest
+CLICKHOUSE_VERSION=latest CLIENT_VERSION=V2 env -u TESTCONTAINERS_HOST_OVERRIDE ./gradlew --console=plain integrationTest -PjavaVersion=21
+cp -R build/test-results/integrationTest /tmp/gsd51/exec/xml-gate-it
+python3 -I 51-testcase-status.py dump /tmp/gsd51/exec/xml-gate-it /tmp/gsd51/exec/status-gate-it.tsv
+python3 -I 51-evidence-check.py junit|failed /tmp/gsd51/exec/xml-gate-it
+```
+
+```text
+it_generated_version_line: public static final String ARTIFACT_VERSION = "v1.7.0_gg9";
+it_started: 2026-11-07T22:21:03Z
+it_attempt1: environment: JVMCFRE199E bad major version 65.0 of class=java/lang/Object, the maximum supported major version is 61.0; offset=6 (default toolchain, BUILD FAILED in 11s, test process could not start)
+it_attempts: 2
+it_attempt2_started: 2026-11-07T22:21:33Z
+it_java: -PjavaVersion=21 (Homebrew OpenJDK 21.0.12.1)
+it_exit: 0
+it_tests: 64
+it_failures: 0
+it_errors: 0
+it_skipped: 9
+it_skipped_classes: com.clickhouse.kafka.connect.sink.ClickHouseCloudTest; com.clickhouse.kafka.connect.sink.ExactlyOnceTest
+it_passed_by_class: ClickHouseSinkConnectorIntegrationTest 55 PASS; ExactlyOnceTest 8 SKIP; ClickHouseCloudTest 1 SKIP
+it_gradle_summary: Tests summary: 56 tests, 55 succeeded, 0 failed, 1 skipped
+it_wall: BUILD SUCCESSFUL in 30m 57s
+it_failure_attribution: none
+go_decision: go
+```
+
+Attempt 1 on the default toolchain (the OpenJ9 17 runtime) failed at once with the gg7 shape: the log shows `JVMCFRE199E bad major version 65.0 of class=java/lang/Object`, the runtime reading at most major version 61, so the test process never ran a case (Gradle: `Test process encountered an unexpected problem`); the cause beyond that log line was not investigated; it is an environment result, not a product failure. Attempt 2 added `-PjavaVersion=21`, ran 30 minutes 57 seconds and ended green: 55 passing cases of `ClickHouseSinkConnectorIntegrationTest`, no failure, no error. The nine skips are assumptions, not failures: `ClickHouseCloudTest` needs the cloud properties (unset), and `ExactlyOnceTest` skips its eight cases in its `@BeforeAll` (`Assumptions.assumeTrue(isCluster || isCloud, ...)`) because this run is a standalone ClickHouse with `CLICKHOUSE_CLUSTER_NAME` unset, so the exactly-once cluster cases did not run here; the research projected 55 tests with one skip and counted neither of those eight. Gradle's own summary line counts the same run as 56 tests; the XML dump (64 cases) is the count used here. The JVM choice for `integrationTest` (default OpenJ9 17 cannot run it, Java 21 can) is a bundle item for the user. Docker held six unrelated containers of the user's throughout; none was touched.
+
+Recorded 2026-11-07T22:53:24Z.
 
 Verdict: pass
