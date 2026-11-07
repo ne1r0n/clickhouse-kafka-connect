@@ -17,7 +17,7 @@
 |-------|-------------|------|---------|
 | E-01 | REL-03 | 51-01 | pass |
 | E-02 | REL-01 | 51-01 | pass |
-| E-03 | REL-01 | 51-01 | pending (plan 51-01) |
+| E-03 | REL-01 | 51-01 | pass |
 | E-04 | REL-01 | 51-01 | pending (plan 51-01) |
 | E-05 | REV-01 | 51-02 | pending (plan 51-02) |
 | E-06 | REV-01 | 51-02 | pending (plan 51-02) |
@@ -197,5 +197,75 @@ hygiene_scan: clean
 The bump rewrites the pattern text of the one existing `VERSION` row of the anchors file and adds no row, so the row count stays 225. The uncommitted changes of the real bump were exactly the two files (the dirty planning state file is excluded from `bump_changed_files`, as the plan states). No JVM crash file appeared and each Gradle run finished on its first attempt. The four guard classes ran 87 tests in total with Docker unreachable, all green. `MBeanNameUnitTest` and `ClientEndpointAndOptionsPinUnitTest` do not read the version constant, so the release identity in the JMX name and the client name is checked by the generated constant, not pinned by a test.
 
 Recorded 2026-11-07T21:31:00Z.
+
+Verdict: pass
+
+### E-03: The 1.7.0_gg9 CHANGELOG section audited against its pins under the Unreleased heading, released sections untouched
+
+Backs: REL-01 (no bullet claims more than its pin proves), U-2, PL-6, T-51-05.
+
+```sh
+git show 4814edbe52462b1c6e39268019f5b51a2ea05f58:CHANGELOG.md > /tmp/gsd51/exec/changelog-old.md
+git show v1.7.0_gg8:CHANGELOG.md > /tmp/gsd51/exec/changelog-gg8.md
+grep -c -E 'ARTIFACT_VERSION|CONNECT_CLIENT_NAME' src/test/java/com/clickhouse/kafka/connect/sink/MBeanNameUnitTest.java src/test/java/com/clickhouse/kafka/connect/sink/db/helper/ClientEndpointAndOptionsPinUnitTest.java
+python3 -I .planning/phases/51-review-release-publication/51-changelog-check.py check CHANGELOG.md /tmp/gsd51/exec/changelog-gg8.md --heading unreleased --require 'close(partitions)' 'clickhouseClientInsertTimeoutMs' '#870' 'Rollback' 'Pinned by'
+python3 -I .planning/phases/51-review-release-publication/51-doc-check.py links CHANGELOG.md
+git add CHANGELOG.md && git commit -F /tmp/gsd51/exec/msg-cl.txt
+python3 -I .planning/phases/51-review-release-publication/51-id-scan.py e9fb369f5ce3b0f51ecbeada60e5f5ebae157170 CHANGELOG.md
+git diff -U0 4814edbe52462b1c6e39268019f5b51a2ea05f58 e9fb369f5ce3b0f51ecbeada60e5f5ebae157170 -- CHANGELOG.md   # the added lines go to /tmp/gsd51/exec/changelog-added.txt
+python3 -I .planning/phases/51-review-release-publication/51-hygiene-check.py --strict /tmp/gsd51/exec/changelog-added.txt
+```
+
+```text
+changelog_heading: # 1.7.0_gg9, Unreleased
+changelog_check: OK changelog: heading='# 1.7.0_gg9, Unreleased' pinned=DebeziumRecordConvertorTest,ClickHouseSinkTaskStopUnitTest,InsertTimeoutHelpTextPinUnitTest
+changelog_tail_identical: yes
+id_scan: ids: hits=0
+links_ok: yes
+audit_claims: 23
+audit_pinned: 16
+audit_derived: 7
+changed_1: the #870 bullet: the closing sentence names what DebeziumRecordConvertorTest pins and says the failover and Rollback statements are not pinned
+changed_2: the close(partitions) bullet: the closing sentence says the Known Issues reference is a note on the previous release, not a pinned claim
+changed_3: the help-text bullet: the closing sentence excepts the parenthetical default of 0, which no case asserts
+identity_pin_grep: 0 0
+release_identity_bullet: omitted (0 0; the claim is checked by the generated constant and the archive compare, which are build gates, not a pin)
+hygiene_scan_added_lines: clean
+secrets_scan: clean
+changelog_commit: e9fb369f5ce3b0f51ecbeada60e5f5ebae157170
+changelog_commit_files: CHANGELOG.md
+```
+
+Claim audit, read from the test sources (the method or display name is the pin; `derived` follows from the code or from the text and no case asserts it):
+
+| # | Bullet | Claim | Pin |
+|---|--------|-------|-----|
+| 1 | #870 | `_version` is `(binlog file sequence << 40) or source.pos` when `source.file` has a parseable numeric suffix | pinned: `version_mysqlBinlog_rotationGtidOff_isMonotonic`, `version_mysqlBinlog_snapshotToStream_isMonotonic` |
+| 2 | #870 | the file sequence must be below 2^24 and the position below 2^40, the largest packed value fits UInt64 | pinned: `version_mysqlBinlog_outOfRange_fallsBack`, `version_mysqlBinlog_maxPackedValue_fitsUInt64` |
+| 3 | #870 | `_version` keeps growing across binlog file rotations | pinned: `version_mysqlBinlog_rotationGtidOff_isMonotonic` |
+| 4 | #870 | `_version` keeps growing from snapshot events to streamed events | pinned: `version_mysqlBinlog_snapshotToStream_isMonotonic` |
+| 5 | #870 | the PostgreSQL `lsn` rule still comes first | pinned: `version_postgresLsn_winsOverBinlogFile` |
+| 6 | #870 | a missing, null, unparseable or out-of-range `source.file` falls back to the GTID sequence, then `source.pos`, unchanged | pinned: `version_mysqlBinlog_fileNull_fallsBackToGtidThenPos`, `version_mysqlBinlog_fileFieldAbsent_fallsBackToPos`, `version_mysqlBinlog_unparseableFile_fallsBack`, `version_mysqlBinlog_outOfRange_fallsBack` |
+| 7 | #870 | behind those, the chain continues with SQL Server, then 0 | derived: the SQL Server and the 0 rules have their own cases, but no case reaches them through an unusable `source.file` |
+| 8 | #870 | before the fix `_version` came from the GTID sequence or `source.pos`, which restarts after every rotation | derived: the previous behaviour and a MySQL fact; the fallback values are pinned, the restart is not |
+| 9 | #870 | ordering across a failover to another MySQL server is not covered | derived: a stated limit that follows from the rule; no case asserts it |
+| 10 | #870 | Rollback: after a rollback of the jar, later events lose to rows written at or above 2^40 | derived: a consequence of the rule and of how `ReplacingMergeTree` keeps the higher `_version`; no case asserts it |
+| 11 | close | `close(partitions)` runs the delivery strategy's `close` in a `finally` | pinned: `proxyRemovalFailureStillClosesTheDeliveryStrategy` |
+| 12 | close | a throwing partition removal no longer skips the strategy's `close` | pinned: `proxyRemovalFailureStillClosesTheDeliveryStrategy`, `closeRunsThePartitionRemovalBeforeTheStrategyClose` |
+| 13 | close | with the at-least-once and exactly-once buffered strategies the records buffered for the closed partitions are still dropped | pinned: `proxyRemovalFailureStillDropsTheBufferedRecordsOfEachShippedStrategy` |
+| 14 | close | the removal's exception still reaches the caller | pinned: `proxyRemovalFailureStillClosesTheDeliveryStrategy` (`assertSame`) |
+| 15 | close | the case where both steps throw is not pinned | derived: the bullet states it itself |
+| 16 | close | this closes the `close(partitions)` residual of the `1.7.0_gg8` Known Issues | derived: a cross-reference to the previous release's text, not a behaviour |
+| 17 | help text | the V2 insert whose batch has been sent while the server keeps sending progress headers is the one with `async=false`, the client default | pinned: `helpTextStatesTheMeasuredBehaviour` (H5) |
+| 18 | help text | the text no longer says that ClickHouse drops duplicates | pinned: `helpTextNoLongerCarriesARetiredClaim` |
+| 19 | help text | the retry reuses `insert_deduplication_token` in every mode except `exactlyOnce=false` with `ignorePartitionsWhenBatching=true`, which sends no token | pinned: `helpTextStatesTheMeasuredBehaviour` (H18) |
+| 20 | help text | a retried batch is dropped only when the table keeps a deduplication log: a `ReplicatedMergeTree` table within its window | pinned: `helpTextStatesTheMeasuredBehaviour` (H19) |
+| 21 | help text | or a `MergeTree` table with `non_replicated_deduplication_window` above 0 | pinned: `helpTextStatesTheMeasuredBehaviour` (H19) |
+| 22 | help text | the default of that window is 0 | derived: no required phrase covers the parenthetical default |
+| 23 | help text | a `MergeTree` table without a window stores the retried batch a second time; the type, default and validator of the setting are unchanged | pinned: `helpTextStatesTheMeasuredBehaviour` (H20), `onlyTheDocumentationOfTheKeyChanged` |
+
+The #870 closing sentence names the fallback to the GTID sequence and to `source.pos` rather than "the previous rules", because the SQL Server and 0 steps of the chain are not pinned behind an unusable file (claim 7). The help-text pins check the text of the setting; the live behaviour of the ClickHouse side is evidenced by `DedupTokenRetryLiveTest` and is not asserted by the pin class. Neither `MBeanNameUnitTest` nor `ClientEndpointAndOptionsPinUnitTest` reads the version constant, so no release-identity bullet was added. The section names no planning identifier and states no fact about the release object; the heading keeps `Unreleased` until the orchestrator's one-line date commit before the first push.
+
+Recorded 2026-11-07T21:31:54Z.
 
 Verdict: pass
