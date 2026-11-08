@@ -1,0 +1,5 @@
+com.clickhouse.kafka.connect.sink.InsertTimeoutHelpTextPinUnitTest	H18	PASS
+com.clickhouse.kafka.connect.sink.InsertTimeoutHelpTextPinUnitTest	H19	PASS
+com.clickhouse.kafka.connect.sink.InsertTimeoutHelpTextPinUnitTest	H20	PASS
+com.clickhouse.kafka.connect.sink.InsertTimeoutHelpTextPinUnitTest	On client V2, an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end	PASS
+com.clickhouse.kafka.connect.sink.InsertTimeoutHelpTextPinUnitTest	and ClickHouse drops duplicates	PASS

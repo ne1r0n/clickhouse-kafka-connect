@@ -1,40 +1,40 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.7.0_gg8
-milestone_name: Gap Closure, Upstream Tail & Release
-current_phase: 49
-current_phase_name: Release & Publication
-status: planning
-stopped_at: Phase 48 complete, ready to plan Phase 49
-last_updated: "2026-11-06T11:24:10.607Z"
-last_activity: 2026-11-06
-last_activity_desc: Phase 48 complete, transitioned to Phase 49
-state_head: c8283bda7405c85affbc5ca45ed16f02207ba6f7
+milestone: v1.7.0_gg9
+milestone_name: "#870 Fix Release"
+current_phase: 51
+current_phase_name: Review, Release & Publication
+status: executing
+stopped_at: Completed 51-04-PLAN.md (local-complete; REL-03 pending the user's words)
+last_updated: "2026-11-07T23:06:25.780Z"
+last_activity: 2026-11-07
+last_activity_desc: Phase 51 execution started
+state_head: 9a9ee402b9a7058bf880541df1eee8514a807ae9
 progress:
-  total_phases: 5
-  completed_phases: 4
-  total_plans: 20
-  completed_plans: 20
-  percent: 80
+  total_phases: 2
+  completed_phases: 1
+  total_plans: 8
+  completed_plans: 8
+  percent: 50
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-04 after starting milestone v1.7.0_gg8)
+See: .planning/PROJECT.md (updated 2026-11-07 after starting milestone v1.7.0_gg9)
 
 **Core value:** Every behavior the fork adds on top of upstream is pinned by an automated test that passes against ClickHouse `latest` with client V2, so the fork can be changed or rebased without silently breaking production pipelines.
-**Current focus:** Phase 46
+**Current focus:** Phase 51 — Review, Release & Publication
 
 ## Current Position
 
-Phase: 49 — Release & Publication
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-11-06 — Phase 48 complete, transitioned to Phase 49
+Phase: 51 (Review, Release & Publication) — EXECUTING
+Plan: 4 of 4
+Status: Plan 51-04 complete; phase local-complete, NOT complete: REL-03 pending the user's direct words (orchestrator-inline tail)
+Last activity: 2026-11-07 — Phase 51 execution started
 
-Progress: [████████░░] 80%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -85,6 +85,8 @@ Progress: [████████░░] 80%
 | 46 | 6 | - | - |
 | 47 | 5 | - | - |
 | 48 | 5 | - | - |
+| 49 | 5 | - | - |
+| 50 | 4 | - | - |
 
 **Recent Trend:**
 
@@ -255,6 +257,13 @@ Progress: [████████░░] 80%
 | Phase 44 P03 | 9 min | 3 tasks | 6 files |
 | Phase 44 P04 | 66 min | 3 tasks | 2 files |
 | Phase 44 P05 | 12 min | 3 tasks | 9 files |
+| Phase 50 P01 | 23 min | 2 tasks | 5 files |
+| Phase 50 P02 | 4 min | 2 tasks | 6 files |
+| Phase 50 P03 | 3 min | 2 tasks | 3 files |
+| Phase 50 P04 | 77 min | 2 tasks | 1 files |
+| Phase 51 P01 | 28 min | 3 tasks | 5 files |
+| Phase 51 P03 | 70 min | 3 tasks | 2 files |
+| Phase 51 P04 | 10min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -386,6 +395,28 @@ Placement:
 
 Measured at roadmap time (2026-11-04): a `git merge-tree` dry run of `83808df9` into `sync/v1.7.0` conflicts in six paths and auto-merges #857 into `ClickHouseWriter.java` with no marker. #857's `serializationFailure` formats `cause.getMessage()` into the `DataException` text and wraps every exception that is not a `RetriableException`, so the gg3 value-free pins and the 184-case classification matrix are the gate for UPS-02.
 
+**`v1.7.0_gg9` roadmap (2026-11-07):** two phases under `coarse` granularity, kept short at the user's request:
+1. the help text, `close(partitions)` and document fixes, including the #870 wording (50: TMO-01, TMO-02, LIF-01, FIX-01, DOC-01, DOC-02);
+2. review, release and publication (51: REV-01, REL-01, REL-02, REL-03).
+
+Placement:
+- Phase 50 is the only phase that may edit `src/` or tests. The release phase edits only documents, `VERSION` and anchors, and a review finding that needs code returns to Phase 50 as gap closure.
+- FIX-01 sits in Phase 50 because its code and pins already landed in quick 261107-2v4. Its release-tip run is part of REL-02.
+- REL-03 is folded into Phase 51. Its merge-in of `origin/custom_build` runs before the gates, so the suites run on the tree that is pushed and the release workflow's baseline sees `v1.7.0_gg8`. The push is one user gate at the end.
+- No phase for client V1 work.
+
+Measured at roadmap time (2026-11-07): `git rev-list --left-right --count origin/custom_build...sync/v1.7.0` read `1 22` against the last fetched `origin/custom_build` (`3f09b98d`), and `3f09b98d` is not an ancestor of the local branch. `InsertTimeoutHelpTextPinUnitTest` pins the progress clause as a required phrase and has no row for the duplicate clause. FORK-DELTA item 13 names the `close(partitions)` residual. The publication path (tag, publish run, gg9 archive allow-list, rollback tag) is not named by any requirement and is settled with the user at Phase 51 plan time.
+- [Phase 50]: Help text states token reuse in every mode except exactlyOnce=false with ignorePartitionsWhenBatching=true, and that ClickHouse drops a retried batch only when the target table keeps a deduplication log (50-01, TMO-01/TMO-02)
+- [Phase 50]: ClickHouseSinkTask.close(partitions) runs the delivery strategy close in a finally after the partition removal, with no catch, so the removal exception still reaches the worker; the both-throw case is not pinned (50-02, LIF-01)
+- [Phase 50]: Plan 50-03: decision A-1 (five paragraphs only) applied literally; whole-file frozen id scan reads 660, requirement IDs outside the five paragraphs stay
+- [Phase 50]: Plan 50-03: the row 48 fork-anchors pointer was reworded with a context anchor because row 49 carries the same phrase and keeps its identifiers
+- [Phase 50]: Phase 50 gate: the tip bffaf2ad passes testUnit with Docker unreachable (2352, 2 skips) and the full suite on latest x V2 (2955, 18 named skips), each +12 testcases and none removed; the tail gate passes over every phase commit with anchor_rows=225; nothing pushed — Every gate was green on the first attempt, so no gap closure returned to an earlier plan; the invariants self-test (about 75 minutes) overlapped the Gradle runs, which read git objects only apart from the build directory
+- [Phase 51]: 51-01: the #870 CHANGELOG bullet names the GTID sequence and source.pos fallback as pinned, and marks the failover and Rollback statements as not pinned
+- [Phase 51]: 51-01: no CHANGELOG release-identity bullet, because neither MBeanNameUnitTest nor ClientEndpointAndOptionsPinUnitTest reads the version constant
+- [Phase 51]: 51-01: FORK-DELTA test-tree row corrected to 114 byte-identical and 29 differing (DebeziumRecordConvertorTest now differs)
+- [Phase 51]: 51-03: gg9 allow-list has 8 rows (DebeziumRecordConvertor$1 synthetic switch map added to the projected 7); integrationTest green only on -PjavaVersion=21 (default OpenJ9 17 fails with class version 65); ExactlyOnceTest 8 cases skip on standalone ClickHouse
+- [Phase 51]: Plan 51-04: the tail's evidence numbering starts at E-19; the phase closes locally and REL-03 stays pending the user's direct words
+
 ### Pending Todos
 
 None.
@@ -400,11 +431,14 @@ None.
 - [Publish] 2026-11-03: `v1.7.0_gg7` is on `origin/custom_build` at `94834763` (a `--no-ff` merge of X0 `fc570937` onto `72e8ccff`, after the user's direct `publish`), with `tests.yaml` run 41704437509 green; the publish run 41721771615 created the tag and release 433237218 under the workflow token. `pre-v1.7.0_gg7` is on origin; `sync/v1.7.0` was deleted; Dependabot PRs #21 and #22 read merged. Older `[Publish]`, `[Roadmap]` and `[Dependabot]` lines were removed at the gg7 close; the history is in `MILESTONES.md`.
 - [Tooling]: `gh` is installed and signed in as of the gg7 publication; it was used for read-only reads and, on the user's direct words, the scratch push, the merge push, the dry-run and publish dispatches and the pre-tag push.
 - [Upstream] 2026-11-04: upstream's `VERSION` at `83808df9` reads `v1.7.1`, with no tag past `v1.7.0` seen locally. Recheck upstream's tags immediately before the Phase 45 merge. A tag at or past the merge target makes it a tagged sync (FUT-01), and the user decides the scope.
+- [Repo] 2026-11-07: the local `sync/v1.7.0` is 22 commits ahead of the last fetched `origin/custom_build` (`3f09b98d`) and 1 behind it, and `3f09b98d` is not an ancestor. Phase 51 (REL-03) merges `origin/custom_build` in, never by a rebase, before its gates. Fetch first: a Dependabot merge on `origin` since `3f09b98d` comes in with it and can move the anchors invariant.
+- [Upstream] 2026-11-07: if upstream merges its own fix for #870, the next sync conflicts in `DebeziumRecordConvertor.extractVersion`. Recheck at Phase 51 plan time.
 
 ### Quick Tasks Completed
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
+| 261107-2v4 | Fix #870: monotonic MySQL _version from binlog file seq and pos in DebeziumRecordConvertor | 2026-11-07 | 6ee8df3c | [261107-2v4-fix-870-monotonic-mysql-version-from-bin](./quick/261107-2v4-fix-870-monotonic-mysql-version-from-bin/) |
 
 ## Deferred Items
 
@@ -426,10 +460,13 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-03T23:34:01.000Z
-Stopped at: Phase 48 complete, ready to plan Phase 49
+Last session: 2026-11-07T23:06:25.619Z
+Stopped at: Completed 51-04-PLAN.md (local-complete; REL-03 pending the user's words)
 Resume file: None
 
 ## Operator Next Steps
 
-- Plan Phase 45 with `/gsd-plan-phase 45` (`skip_discuss` is on). Before the merge, recheck upstream's tags (upstream's `VERSION` already reads `v1.7.1`).
+- Phase 50 is executed (4 of 4 plans, evidence E-01 to E-10 all pass, nothing pushed); verify it, then plan Phase 51 with the seven-item hand-off in E-10 of `50-COMMAND-EVIDENCE.md`. Before planning Phase 51, run a read-only `git fetch` and record whether `origin/custom_build` moved past `3f09b98d`.
+- Decide at Phase 51 plan time, because no requirement names it: the publication path (the gg8 recipe with a `--no-ff` merge into `custom_build`, a `release.yaml` publish run that creates the tag and release and needs `.planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt`, and a rollback tag `pre-v1.7.0_gg9`), and whether an operator note is wanted.
+- The push stays the user's decision, given directly to the orchestrator. It is scheduled as REL-03 in Phase 51, after the merge-in of `origin/custom_build` (never a rebase) and the gates on the frozen tip.
+- Origin state at the gg8 close: `custom_build` `3f09b98d`; tags `v1.7.0_gg8` (`3f09b98d`) and `pre-v1.7.0_gg8` (`94834763`); no `sync/*` and no `scratch/*` branches; the milestone tag is local only.

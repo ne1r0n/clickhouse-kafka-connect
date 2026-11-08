@@ -1,7 +1,18 @@
 package com.clickhouse.kafka.connect.sink.data.convert;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.clickhouse.kafka.connect.sink.data.Record;
 import com.clickhouse.kafka.connect.sink.data.SchemaType;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.nio.ByteBuffer;
+import java.util.Date;
+import java.util.Map;
 import org.apache.kafka.common.record.TimestampType;
 import org.apache.kafka.connect.data.Decimal;
 import org.apache.kafka.connect.data.Field;
@@ -12,18 +23,8 @@ import org.apache.kafka.connect.data.Timestamp;
 import org.apache.kafka.connect.sink.SinkRecord;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.math.BigDecimal;
-import java.math.BigInteger;
-import java.nio.ByteBuffer;
-import java.util.Date;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class DebeziumRecordConvertorTest {
 
@@ -304,6 +305,136 @@ public class DebeziumRecordConvertorTest {
         Record record = convert(envelope);
 
         assertEquals(BigInteger.ZERO, record.getJsonMap().get("_version").getObject());
+    }
+
+    // --- MySQL binlog-coordinate _version (upstream #870) ---
+
+    private static Schema mysqlSourceSchema() {
+        return SchemaBuilder.struct().optional()
+                .field("file", Schema.OPTIONAL_STRING_SCHEMA)
+                .field("pos", Schema.OPTIONAL_INT64_SCHEMA)
+                .field("gtid", Schema.OPTIONAL_STRING_SCHEMA)
+                .build();
+    }
+
+    private static BigInteger mysqlVersion(String op, String file, Long pos, String gtid) {
+        Schema source = mysqlSourceSchema();
+        Schema row = rowSchema(SchemaBuilder.int32().name("id"));
+        Schema env = SchemaBuilder.struct().name("server.db.orders.Envelope")
+                .field("op", Schema.STRING_SCHEMA)
+                .field("before", row)
+                .field("after", row)
+                .field("source", source)
+                .build();
+        Struct sourceStruct = new Struct(source)
+                .put("file", file)
+                .put("pos", pos)
+                .put("gtid", gtid);
+        Struct envelope = new Struct(env)
+                .put("op", op)
+                .put("after", new Struct(row).put("id", 1))
+                .put("source", sourceStruct);
+
+        return (BigInteger) convert(envelope).getJsonMap().get("_version").getObject();
+    }
+
+    private static BigInteger binlogVersion(long fileSeq, long pos) {
+        return BigInteger.valueOf(fileSeq).shiftLeft(40).or(BigInteger.valueOf(pos));
+    }
+
+    @Test
+    @DisplayName("MySQL _version stays monotonic across a binlog rotation with GTIDs off (upstream #870)")
+    void version_mysqlBinlog_rotationGtidOff_isMonotonic() {
+        BigInteger beforeRotation = mysqlVersion("c", "binlog.000003", 1211L, null);
+        BigInteger afterRotation = mysqlVersion("c", "binlog.000004", 378L, null);
+
+        assertEquals(binlogVersion(3, 1211), beforeRotation);
+        assertEquals(binlogVersion(4, 378), afterRotation);
+        assertTrue(afterRotation.compareTo(beforeRotation) > 0);
+    }
+
+    private static final String GTID_UUID = "3E11FA47-71CA-11E1-9E33-C80AA9429562";
+
+    @Test
+    @DisplayName("MySQL _version stays monotonic from a snapshot event (gtid null) to a streamed event in the same binlog file")
+    void version_mysqlBinlog_snapshotToStream_isMonotonic() {
+        // Before the fix the snapshot got 1031 (pos fallback) and the streamed update got 5 (GTID seq),
+        // so ReplacingMergeTree kept the snapshot row.
+        BigInteger snapshot = mysqlVersion("r", "binlog.000004", 1031L, null);
+        BigInteger streamed = mysqlVersion("u", "binlog.000004", 1251L, GTID_UUID + ":5");
+
+        assertEquals(binlogVersion(4, 1031), snapshot);
+        assertEquals(binlogVersion(4, 1251), streamed);
+        assertTrue(streamed.compareTo(snapshot) > 0);
+    }
+
+    @Test
+    @DisplayName("MySQL _version falls back to GTID sequence, then pos, when source.file is null")
+    void version_mysqlBinlog_fileNull_fallsBackToGtidThenPos() {
+        assertEquals(BigInteger.valueOf(100L), mysqlVersion("c", null, 1251L, GTID_UUID + ":100"));
+        assertEquals(BigInteger.valueOf(1031L), mysqlVersion("c", null, 1031L, null));
+    }
+
+    @Test
+    @DisplayName("MySQL _version falls back to pos when the source schema has no file field")
+    void version_mysqlBinlog_fileFieldAbsent_fallsBackToPos() {
+        Schema row = rowSchema(SchemaBuilder.int32().name("id"));
+        Schema source = sourceSchema();
+        Struct sourceStruct = new Struct(source).put("pos", 1031L);
+        Struct envelope = new Struct(envelopeSchema(row))
+                .put("op", "c")
+                .put("after", new Struct(row).put("id", 1))
+                .put("source", sourceStruct);
+
+        assertEquals(BigInteger.valueOf(1031L), convert(envelope).getJsonMap().get("_version").getObject());
+    }
+
+    @ParameterizedTest(name = "unparseable file \"{0}\" falls back to GTID then pos")
+    @ValueSource(strings = {
+            "binlog", "binlog.", "binlog.abc", "binlog.-5", "binlog.+5",
+            "binlog.0004x", "binlog.99999999999999999999", ""})
+    @DisplayName("MySQL _version falls back to the old rules when source.file has no usable numeric suffix")
+    void version_mysqlBinlog_unparseableFile_fallsBack(String file) {
+        assertEquals(BigInteger.valueOf(1031L), mysqlVersion("c", file, 1031L, null), "file=" + file);
+        assertEquals(BigInteger.valueOf(100L), mysqlVersion("c", file, 1031L, GTID_UUID + ":100"), "file=" + file);
+    }
+
+    @Test
+    @DisplayName("MySQL _version falls back to the raw pos when the file sequence or pos does not fit the packed layout")
+    void version_mysqlBinlog_outOfRange_fallsBack() {
+        assertEquals(BigInteger.valueOf(1031L), mysqlVersion("c", "binlog.16777216", 1031L, null));
+        assertEquals(BigInteger.ONE.shiftLeft(40), mysqlVersion("c", "binlog.000004", 1L << 40, null));
+    }
+
+    @Test
+    @DisplayName("MySQL _version at the largest packable file sequence and pos is 2^64 - 1 and still fits UInt64")
+    void version_mysqlBinlog_maxPackedValue_fitsUInt64() {
+        assertEquals(
+                BigInteger.ONE.shiftLeft(64).subtract(BigInteger.ONE),
+                mysqlVersion("c", "binlog.16777215", (1L << 40) - 1, null));
+    }
+
+    @Test
+    @DisplayName("PostgreSQL lsn wins over MySQL file and pos when all are present")
+    void version_postgresLsn_winsOverBinlogFile() {
+        Schema source = SchemaBuilder.struct().optional()
+                .field("lsn", Schema.OPTIONAL_INT64_SCHEMA)
+                .field("file", Schema.OPTIONAL_STRING_SCHEMA)
+                .field("pos", Schema.OPTIONAL_INT64_SCHEMA)
+                .build();
+        Schema row = rowSchema(SchemaBuilder.int32().name("id"));
+        Schema env = SchemaBuilder.struct().name("server.db.orders.Envelope")
+                .field("op", Schema.STRING_SCHEMA)
+                .field("before", row)
+                .field("after", row)
+                .field("source", source)
+                .build();
+        Struct envelope = new Struct(env)
+                .put("op", "c")
+                .put("after", new Struct(row).put("id", 1))
+                .put("source", new Struct(source).put("lsn", 12345L).put("file", "binlog.000004").put("pos", 378L));
+
+        assertEquals(BigInteger.valueOf(12345L), convert(envelope).getJsonMap().get("_version").getObject());
     }
 
     // ===========================================================================

@@ -37,6 +37,14 @@
 | E-20 | RLS-01 to RLS-06 | 49-05 | pass |
 | E-21 | RLS-05 | 49-05 | pass |
 | E-22 | RLS-01, RLS-05 | 49-05 | pass |
+| E-23 | RLS-05 | 49-05 | pass |
+| E-24 | RLS-05 | 49-05 | pass |
+| E-25 | RLS-05 | 49-05 | pass |
+| E-26 | RLS-05 | 49-05 | pass |
+| E-27 | RLS-05 | 49-05 | pass |
+| E-28 | RLS-05 | 49-05 | pass |
+| E-29 | RLS-05 | 49-05 | pass |
+| E-30 | RLS-06 | 49-05 | pass |
 
 ### E-01: Pre-flight, the tree-neutral merge of the gg7 release merge, the retag of pre-v1.7.0_gg8 and the tail gate on the merge
 
@@ -1245,4 +1253,214 @@ scripts_same_as_gated: yes
 ```
 
 Verdict: pass
+
+### E-23: U1 scratch push and its tests.yaml run
+
+Backs: RLS-05 (the scratch rehearsal: one push, one green tests.yaml run on the pushed SHA).
+
+```text
+authorisation: orchestrator-run on the user's word: "Go for U1 only (Recommended)" (the user's own answer to the orchestrator, AskUserQuestion, 2026-11-06)
+command: git push origin 3d832375cd5c000879170ab9a7dd62f191a599c5:refs/heads/sync/v1.7.0 (plain refspec; no force, no tags, no all or mirror option)
+push_output: * [new branch] 3d832375cd5c000879170ab9a7dd62f191a599c5 -> sync/v1.7.0
+x0: 3d832375cd5c000879170ab9a7dd62f191a599c5
+origin_sync_head_after_push: 3d832375cd5c000879170ab9a7dd62f191a599c5
+pre_checks_1_to_10: all as expected (custom_build 9483476322e0d331e81c5b92ac266a18f0f01450, contains-gg7, same-as-gated, changelog-date-only, scripts-same-as-gated, no origin ref at X0, no sync head, no gg8 tags, UTC date equals the heading date 2026-11-06)
+commits_published: 301
+tests_run_count_for_sha: 1
+tests_run_id: 42274736331
+tests_run_event: push
+tests_run_head_sha: 3d832375cd5c000879170ab9a7dd62f191a599c5
+tests_run_conclusion: success
+tests_run_job: ClickHouse latest Client version V2 tests: success
+tests_run_created_updated: 2026-11-06T18:53:18Z to 2026-11-06T19:00:10Z
+custom_build_after: 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged)
+gg8_tag_on_origin: none
+```
+
+Verdict: pass
+
+Notes. Only U1 ran. U2 (the release dry run) is its own word G3b and has not been asked yet.
+
+### E-24: U2 release dry run
+
+Backs: RLS-05 (the dry-run half: the compare chain with the gg8 allow-list on a runner).
+
+```text
+authorisation: orchestrator-run on the user's word: "go for U2, dispatch the dry run" (the user's own message to the orchestrator, 2026-11-06)
+command: gh workflow run release.yaml -R ne1r0n/clickhouse-kafka-connect --ref sync/v1.7.0 -f dry_run=true
+pre_dispatch_recheck: custom_build 9483476322e0d331e81c5b92ac266a18f0f01450; sync/v1.7.0 3d832375cd5c000879170ab9a7dd62f191a599c5; no gg8 tag
+run_id: 42280220884
+run_name: Release sync/v1.7.0 (dry run)
+run_event: workflow_dispatch
+run_head_branch: sync/v1.7.0
+run_head_sha: 3d832375cd5c000879170ab9a7dd62f191a599c5 (equal to X0)
+run_conclusion: success
+run_created_updated: 2026-11-06T19:30:30Z to 2026-11-06T19:32:56Z
+job: build_release (128106970924) success
+steps_success: Checkout code; Set up JDK 17; Set up Gradle; Read version; Build and verify Confluent archive; Check archive; Select the baseline tag; Build the baseline archive from the previous tag; Compare the archive with the previous release; Upload the archive compare report; Check tests.yaml is green on this SHA; Check the release tag is absent; Create draft release (dry run); Check the draft holds the archive (dry run); Check no tag exists for the draft (dry run); Delete draft release (dry run)
+steps_skipped: Publish release
+notice_baseline: v1.7.0_gg8 is compared with v1.7.0_gg7 under .planning/scripts/confluent-archive-allowlist-v1.7.0_gg8.txt
+notice_compare: exit 0, 0 unallowed, 0 stale rows, baseline v1.7.0_gg7, allow-list .planning/scripts/confluent-archive-allowlist-v1.7.0_gg8.txt
+notice_archive: clickhouse-kafka-connect-v1.7.0_gg8.zip 13572306 bytes sha256=4c04595da17b247bfece9c2d6205d8f5364a067d538efb58276fbbf86c8b4453
+local_build_bytes_for_comparison: 13572233 (E-11; a runner build differs by some bytes, the compare decides)
+notice_tests_gate: successful tests.yaml runs on 3d832375cd5c000879170ab9a7dd62f191a599c5: 1
+notice_release_tag: tag v1.7.0_gg8 is absent
+notice_draft: dry-run-42280220884-1 holds clickhouse-kafka-connect-v1.7.0_gg8.zip (13572306 bytes), draft=true, prerelease=false, target=3d832375cd5c000879170ab9a7dd62f191a599c5
+notice_cleanup: no draft and no tag dry-run-42280220884-1 remain
+artifact: archive-compare-report (2135 bytes), last line RESULT: PASS; report totals files-a 7512 files-b 7515 only-a 0 only-b 3 changed 14 same 7498; 0 UNALLOWED lines
+releases_after: no draft and no v1.7.0_gg8 release on origin
+gg8_tag_on_origin: none
+custom_build_after: 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged)
+```
+
+Verdict: pass
+
+Notes. A green dry run is the dry-run half of RLS-05 only: it does not prove the Publish release step, the tag the workflow token creates, or the tests gate on M'.
+
+### E-25: The user's own publish word and the merge commit M', built after it, with its rollback rehearsal
+
+Backs: RLS-05 (G4: the user's own word, the local build of M', the rollback rehearsal on M' itself).
+
+```text
+user_word: "publish" (the user's own message to the orchestrator, 2026-11-06, received by the orchestrator, sent after the green dry run E-24)
+authorises: the build of M' (detached, local) and its push U3 only (bundle row G4)
+recheck_custom_build: 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged); left_right_count 0 303; sync_head 3d832375cd5c000879170ab9a7dd62f191a599c5; no gg8 or pre tags on origin; scratch tips de8c685b80d40b0a6e19338271e07b08ede84f3b and 939e899298c2f12dec2cfe1e69b1a6b53b4f511e
+recheck_upstream: newest tag v1.7.0; main 83808df9a0993cf49b2ceaa4633c782e550c0180; PRs 861 b62e0ae4, 855 ddabf28b, 854 69d1efc5 open, 788 bb4b4140 closed; origin_open_prs 0
+utc_date_vs_heading: 2026-11-06 equals the CHANGELOG heading date
+x0: 3d832375cd5c000879170ab9a7dd62f191a599c5 (ancestor of sync/v1.7.0; same-as-gated; date-only CHANGELOG diff 1 1; scripts-same-as-gated; merge message file unchanged since the bundle commit)
+m_prime: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+m_parents: 9483476322e0d331e81c5b92ac266a18f0f01450 3d832375cd5c000879170ab9a7dd62f191a599c5
+m_tree_equal_to_x0: yes
+m_subject: Merge sync/v1.7.0: release v1.7.0_gg8
+m_gsd_ws_arg: absent
+m_version: v1.7.0_gg8
+m_changelog_heading: # 1.7.0_gg8, 2026-11-06
+m_built_in: a detached worktree on 94834763, merge --no-ff -F the committed message file, removed afterwards; kept reachable by refs/gsd/release-m-v1.7.0_gg8; local custom_build ref (3a3a15a9) not moved
+m_on_origin_before_push: no
+rehearsal_command: bash 49-rehearse.sh at 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e <new dir>
+rehearsal_tail: mode=attr | block_extract=ok | block_sha256=2f30bd7d6b0109b22caaba63ff968a02f3f3eedfc11ec8ec4b46474012f67991 | rollback_exit=0 | rollback_output=ok | rollback_commit=ad56d06f74fe4155bcc2a5b8cdd4377e2ca4f003 | rollback_status_after=clean | rollback_version=v1.7.0_gg7 | rollback_note_absent=yes | rollback_tree_equals_tag=yes | revert_exit=0 | revert_restores_tree=yes | rehearsal_cleaned=yes | rehearsal: PASS
+rehearsal_result: rehearsal: PASS
+worktrees_after: one (the main tree); rollback-v1.7.0_gg8 branch absent
+```
+
+Verdict: pass
+
+Notes. Nothing was pushed at the time of this entry. U3 follows on the same word.
+
+### E-26: U3 the push of M' to custom_build and its single green tests.yaml run
+
+Backs: RLS-05 (the non-force --no-ff merge published; exactly one green tests.yaml run on the published SHA).
+
+```text
+authorisation: orchestrator-run on the user's word "publish" (E-25)
+pre_push_check: custom_build on origin 9483476322e0d331e81c5b92ac266a18f0f01450; M' on no origin ref
+command: git push origin 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e:refs/heads/custom_build (plain refspec; no force, no tags)
+push_output: 94834763..3f09b98d  3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e -> custom_build (fast-forward)
+origin_custom_build_after: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+tests_run_id: 42281577182
+tests_run_event: push
+tests_run_name: ClickHouse Kafka Connect Tests CI (.github/workflows/tests.yaml)
+tests_run_conclusion: success
+tests_run_job: ClickHouse latest Client version V2 tests: success
+tests_run_created_updated: 2026-11-06T19:39:42Z to 2026-11-06T19:45:31Z
+runs_on_m_at_first_read: 1
+runs_on_m_after_more_than_120s: 1 (total_count 1; no release.yaml run and no other workflow run on M')
+tag_v1_7_0_gg8_on_origin: none
+```
+
+Verdict: pass
+
+Notes. The release (U4) needs its own word G5. The tag v1.7.0_gg8 is created by the publish run.
+
+### E-27: U4 the publish run, the release and the tag read back
+
+Backs: RLS-05 (the publish run creates the tag and the GitHub release at the published SHA).
+
+```text
+authorisation: orchestrator-run on the user's word: "go for U4, dispatch the publish run" (the user's own message to the orchestrator, 2026-11-06, G5)
+pre_dispatch: custom_build 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; no v1.7.0_gg8 tag on origin or locally; no release.yaml run in progress; UTC date 2026-11-06 equals the CHANGELOG heading
+command: gh workflow run release.yaml -R ne1r0n/clickhouse-kafka-connect --ref custom_build (no dry_run input)
+run_id: 42284002519
+run_name: Release custom_build (publish)
+run_event: workflow_dispatch
+run_head_branch: custom_build
+run_head_sha: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e (equal to M')
+run_conclusion: success
+run_created_updated: 2026-11-06T19:56:22Z to 2026-11-06T19:58:35Z
+job: build_release (128120004750) success
+steps_success: Checkout code; Read version; Build and verify Confluent archive; Check archive; Select the baseline tag; Build the baseline archive from the previous tag; Compare the archive with the previous release; Upload the archive compare report; Check tests.yaml is green on this SHA; Check the release tag is absent; Publish release
+steps_skipped: Create draft release (dry run); Check the draft holds the archive (dry run); Check no tag exists for the draft (dry run); Delete draft release (dry run)
+notice_baseline: v1.7.0_gg8 is compared with v1.7.0_gg7 under .planning/scripts/confluent-archive-allowlist-v1.7.0_gg8.txt
+notice_compare: exit 0, 0 unallowed, 0 stale rows, baseline v1.7.0_gg7, allow-list .planning/scripts/confluent-archive-allowlist-v1.7.0_gg8.txt
+notice_tests_gate: successful tests.yaml runs on 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e: 1
+notice_release_tag_gate: tag v1.7.0_gg8 is absent (before the publish step)
+notice_archive: clickhouse-kafka-connect-v1.7.0_gg8.zip 13572306 bytes sha256=4c04595da17b247bfece9c2d6205d8f5364a067d538efb58276fbbf86c8b4453
+artifact: archive-compare-report, last line RESULT: PASS; 0 UNALLOWED or STALE-ROW lines; totals files-a 7512 files-b 7515 only-a 0 only-b 3 changed 14 same 7498
+release_tag_name: v1.7.0_gg8
+release_name: v1.7.0_gg8
+release_draft: false
+release_prerelease: false
+release_target_commitish: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+release_author: github-actions[bot]
+release_url: https://github.com/ne1r0n/clickhouse-kafka-connect/releases/tag/v1.7.0_gg8
+release_assets: exactly one: clickhouse-kafka-connect-v1.7.0_gg8.zip, 13572306 bytes, uploader github-actions[bot], digest sha256:4c04595da17b247bfece9c2d6205d8f5364a067d538efb58276fbbf86c8b4453 (equal to the archive notice and to the dry run E-24)
+tag_ref_on_origin: refs/tags/v1.7.0_gg8 -> 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e (a lightweight tag on M')
+drafts_left: none
+custom_build_after: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+```
+
+Verdict: pass
+
+Notes. v1.7.0_gg8 is published. Not yet done and each its own word: G6a (push of pre-v1.7.0_gg8), G6b (delete the sync/v1.7.0 branch), G7 (the separate RLS-06 confirmation, two scratch branches).
+
+### E-28: U5a the push of the rollback tag pre-v1.7.0_gg8
+
+Backs: RLS-05 (the rollback target is published by name after the publish run).
+
+```text
+authorisation: orchestrator-run on the user's word: "go for G6a, push the pre-v1.7.0_gg8 tag" (the user's own message to the orchestrator, 2026-11-06)
+pre_checks: custom_build on origin 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; pre-v1.7.0_gg8 is a commit tag at 9483476322e0d331e81c5b92ac266a18f0f01450; no pre-v1.7.0_gg8 on origin; v1.7.0_gg8 on origin at M' (created by the publish run); tests.yaml and the publish run on M' completed success
+command: git push origin refs/tags/pre-v1.7.0_gg8 (by name; no force, no all or mirror option; v1.7.0_gg8 not pushed or touched by this step)
+push_output: * [new tag] pre-v1.7.0_gg8 -> pre-v1.7.0_gg8
+origin_pre_tag_after: refs/tags/pre-v1.7.0_gg8 -> 9483476322e0d331e81c5b92ac266a18f0f01450 (the v1.7.0_gg7 release merge)
+origin_gg8_tag_after: refs/tags/v1.7.0_gg8 -> 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e (unchanged)
+custom_build_after: 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+runs_triggered_by_the_tag_push: none seen 20 s after the push (newest runs are the publish run, tests.yaml on M' and the two scratch runs)
+```
+
+Verdict: pass
+
+Notes. G6b (delete the sync/v1.7.0 branch on origin) and G7 (the two scratch branches, after the separate RLS-06 confirmation) are still to come, each its own word.
+
+### E-29: U5b the deletion of the throwaway branch sync/v1.7.0 on origin
+
+Backs: RLS-05 (clean-up of the rehearsal branch after the publication was read back).
+
+```text
+authorisation: orchestrator-run on the user's word: "Delete sync/v1.7.0 (Recommended)" (the user's own answer to the orchestrator, AskUserQuestion, 2026-11-06, G6b)
+pre_checks: sync/v1.7.0 on origin at 3d832375cd5c000879170ab9a7dd62f191a599c5, an ancestor of M' 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; custom_build on origin at M'
+command: git push origin --delete refs/heads/sync/v1.7.0
+push_output: - [deleted] sync/v1.7.0
+read_back: git ls-remote --heads origin 'sync/*' prints nothing; custom_build 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; v1.7.0_gg8 -> 3f09b98d; pre-v1.7.0_gg8 -> 9483476322e0d331e81c5b92ac266a18f0f01450 (unchanged)
+commits_unpublished_by_the_deletion: none (all reachable through custom_build)
+```
+
+Verdict: pass
+
+### E-30: U6 the deletion of the two scratch branches (RLS-06)
+
+Backs: RLS-06 (the two client-0.11.0 scratch branches leave origin after the user's separate confirmation).
+
+```text
+authorisation: orchestrator-run on the user's word: "Delete both scratch branches" (the user's own answer to the orchestrator, AskUserQuestion, 2026-11-06, G7: a separate question after the publication was read back, naming both branches and the command)
+pre_checks: scratch/clt-07-client-0.11.0 at de8c685b80d40b0a6e19338271e07b08ede84f3b and scratch/clt-07-prebump-0.9.6 at 939e899298c2f12dec2cfe1e69b1a6b53b4f511e on origin (unchanged since E-01); both ancestors of M' 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+command: git push origin --delete refs/heads/scratch/clt-07-client-0.11.0 refs/heads/scratch/clt-07-prebump-0.9.6
+push_output: - [deleted] scratch/clt-07-client-0.11.0; - [deleted] scratch/clt-07-prebump-0.9.6
+read_back: git ls-remote origin lists neither branch; origin branches are custom_build and main (main was there before and is untouched); custom_build 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e; tags v1.7.0_gg8 and pre-v1.7.0_gg8 unchanged; latest release v1.7.0_gg8
+commits_lost: none (both tips are ancestors of custom_build)
+```
+
+Verdict: pass
+
+Notes. All origin writes of Phase 49 are done: the throwaway branch (E-23), the merge into custom_build (E-26), the publish run (E-27), the rollback tag (E-28) and the two deletions (E-29, E-30). E-15 to E-19 are the pending handoff records and stay pending by design.
 

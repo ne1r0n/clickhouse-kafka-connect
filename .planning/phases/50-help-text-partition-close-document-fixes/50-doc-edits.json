@@ -1,0 +1,169 @@
+{
+ "help_text": {
+  "file": "src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "                        \"in exactly-once mode the retry reuses insert_deduplication_token and ClickHouse drops duplicates. \" +\n",
+    "new": "                        \"the retry reuses insert_deduplication_token (no token is sent with exactlyOnce=false and ignorePartitionsWhenBatching=true), and ClickHouse drops the retried batch only when the target table keeps a deduplication log: \" +\n                        \"a ReplicatedMergeTree table within replicated_deduplication_window and replicated_deduplication_window_seconds, or a MergeTree table with non_replicated_deduplication_window above 0 \" +\n                        \"(the default is 0, and a MergeTree table without a window stores the retried batch a second time). \" +\n"
+   },
+   {
+    "op": "replace",
+    "old": "                        \"What it does not bound. On client V2, an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end. \" +\n",
+    "new": "                        \"What it does not bound. On client V2 with async=false (the default), an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end. \" +\n"
+   }
+  ]
+ },
+ "pin": {
+  "file": "src/test/java/com/clickhouse/kafka/connect/sink/InsertTimeoutHelpTextPinUnitTest.java",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "                    new Phrase(\n                            \"H5\",\n                            \"On client V2, an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end\",\n                            \"E-05 progressStreamingV2InsertRunsPastTheBoundOnceTheBodyIsSent; E-10 v2_progress_escape_ms_fixed\"),\n",
+    "new": "                    new Phrase(\n                            \"H5\",\n                            \"On client V2 with async=false (the default), an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end\",\n                            \"E-05 progressStreamingV2InsertRunsPastTheBoundOnceTheBodyIsSent; E-10 v2_progress_escape_ms_fixed; ClickHouseWriter.awaitInsertResponse javadoc: async=false is the client default\"),\n"
+   },
+   {
+    "op": "replace",
+    "old": "                            \"E-10 rows after the timed-out inserts\"));\n",
+    "new": "                            \"E-10 rows after the timed-out inserts\"),\n                    new Phrase(\n                            \"H18\",\n                            \"the retry reuses insert_deduplication_token (no token is sent with exactlyOnce=false and ignorePartitionsWhenBatching=true), and ClickHouse drops the retried batch only when the target table keeps a deduplication log\",\n                            \"QueryIdentifier.getDeduplicationToken is null only for the two-argument constructor, which Processing.doLogic uses only when exactlyOnce=false and ignorePartitionsWhenBatching=true; DedupTokenRetryLiveTest sameTokenAndDifferentTokenInserts (D-13) and the redelivered-range cases (D-14), redeliveredRangeOnReplicatedTableIsDroppedWithoutExactlyOnce among them; ClickHouse guide deduplicating-inserts-on-retries\"),\n                    new Phrase(\n                            \"H19\",\n                            \"a ReplicatedMergeTree table within replicated_deduplication_window and replicated_deduplication_window_seconds, or a MergeTree table with non_replicated_deduplication_window above 0\",\n                            \"DedupTokenRetryLiveTest REPLICATED and NON_REPLICATED_WINDOW (window 100) dropped the same-token retry; the two window setting names are documented in the ClickHouse guide\"),\n                    new Phrase(\n                            \"H20\",\n                            \"a MergeTree table without a window stores the retried batch a second time\",\n                            \"DedupTokenRetryLiveTest PLAIN and redeliveredRangeOnPlainTableIsStoredTwice: non_replicated_deduplication_window=0 stored every insert\"));\n"
+   },
+   {
+    "op": "replace",
+    "old": "                    \"the connector adds no limit of its own on either client\");\n",
+    "new": "                    \"the connector adds no limit of its own on either client\",\n                    \"On client V2, an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end\",\n                    \"and ClickHouse drops duplicates\");\n"
+   }
+  ]
+ },
+ "anchors_tmo": {
+  "file": ".planning/scripts/fork-anchors.txt",
+  "ops": [
+   {
+    "op": "append",
+    "text": "# Phase 50 (v1.7.0_gg9): the clickhouseClientInsertTimeoutMs help text scopes the client V2 progress limit to async=false (TMO-01) and names the condition under which ClickHouse drops a retried batch (TMO-02); the 0 row pins that the unconditional duplicate wording stays gone; rows land in the commit that changes the text\nsrc/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java\tOn client V2 with async=false (the default), an insert whose batch has been sent\t1\tTMO-01\nsrc/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java\tClickHouse drops the retried batch only when the target table keeps a deduplication log\t1\tTMO-02\nsrc/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java\tand ClickHouse drops duplicates\t0\tTMO-02\n"
+   }
+  ]
+ },
+ "close_fix": {
+  "file": "src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "        LOGGER.debug(\"close: {}\", partitions);\n        if (proxySinkTask != null) {\n            proxySinkTask.onPartitionRemoved(partitions);\n        }\n        if (deliveryStrategy != null) {\n            deliveryStrategy.close(partitions);\n        }\n    }\n",
+    "new": "        LOGGER.debug(\"close: {}\", partitions);\n        try {\n            if (proxySinkTask != null) {\n                proxySinkTask.onPartitionRemoved(partitions);\n            }\n        } finally {\n            if (deliveryStrategy != null) {\n                deliveryStrategy.close(partitions);\n            }\n        }\n    }\n"
+   }
+  ]
+ },
+ "anchors_lif": {
+  "file": ".planning/scripts/fork-anchors.txt",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java\t} finally {\t1\tLIF-01\n",
+    "new": "src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java\t} finally {\t2\tLIF-01\n"
+   },
+   {
+    "op": "append",
+    "text": "# Phase 50 (v1.7.0_gg9): ClickHouseSinkTask.close(partitions) runs the delivery strategy's close in a finally after the proxy task's partition removal (LIF-01); the finally row above moves 1 -> 2 (stop() and close()); rows land in the commit that changes the code\nsrc/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java\tproxySinkTask.onPartitionRemoved(partitions);\t1\tLIF-01\nsrc/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java\tdeliveryStrategy.close(partitions);\t1\tLIF-01\n"
+   }
+  ]
+ },
+ "fd_item13": {
+  "file": "docs/FORK-DELTA.md",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "Residual, read from the code and not fixed: `ClickHouseSinkTask.close(partitions)` calls `proxySinkTask.onPartitionRemoved` before `deliveryStrategy.close` with no `finally`, so a throw from the first skips the second (outside this change's scope). ",
+    "new": "`ClickHouseSinkTask.close(partitions)` now runs `deliveryStrategy.close` in a `finally` after `proxySinkTask.onPartitionRemoved` (fixed for `v1.7.0_gg9`): a partition removal that throws no longer skips the delivery strategy's cleanup, so the two buffered strategies still drop the records they hold for the closed partitions, and the removal's exception is the one `close(partitions)` throws (`ClickHouseSinkTaskStopUnitTest`; its cases where the removal throws were red on the unchanged tree and green after the fix). The case where both the removal and the strategy's `close` throw is not pinned. "
+   },
+   {
+    "op": "replace",
+    "old": "(`ClickHouseSinkTaskStopUnitTest`, which has seven cases now and had six when that phase measured it; in that run two of them, the ones that use a throwing strategy, were red on the unchanged tree and all six green after, `.planning/milestones/v1.7.0_gg8-phases/47-task-stop-retry-classification/47-COMMAND-EVIDENCE.md` E-02 and E-03)",
+    "new": "(`ClickHouseSinkTaskStopUnitTest`; when the `stop()` fix was measured the class had six cases, and two of them, the ones that use a throwing strategy, were red on the unchanged tree and all six green after)"
+   },
+   {
+    "op": "replace",
+    "old": "`ProxySinkTaskStopUnitTest`; `40-COMMAND-EVIDENCE.md` E-06, E-07, E-09, E-10)",
+    "new": "`ProxySinkTaskStopUnitTest`)"
+   },
+   {
+    "op": "replace",
+    "old": "logs the dropped one (E-04); the pin asserts",
+    "new": "logs the dropped one (a one-off probe, not a pinned test); the pin asserts"
+   }
+  ]
+ },
+ "fd_line39": {
+  "file": "docs/FORK-DELTA.md",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "among the five that Known cost 13 lists (the other two belong to the Keeper state provider and to the task's `close(partitions)`)",
+    "new": "among the four that Known cost 13 lists (the fourth belongs to the Keeper state provider)"
+   }
+  ]
+ },
+ "fd_line5": {
+  "file": "docs/FORK-DELTA.md",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "the git tag and the GitHub release are created at the merged SHA by the publish run of the release workflow), and, after the third absorption",
+    "new": "the git tag and the GitHub release were created at the merged SHA by the publish run of the release workflow), and, after the third absorption"
+   },
+   {
+    "op": "replace",
+    "old": "the git tag and the GitHub release will be created at the merged SHA by the publish run of the release workflow), by searching the code",
+    "new": "the git tag and the GitHub release were created at the merged SHA by the publish run of the release workflow), and, after the monotonic MySQL `_version` fix, the corrected help text of `clickhouseClientInsertTimeoutMs` and the `close(partitions)` fix, as `v1.7.0_gg9` (the tree that `VERSION` names at the merge), by searching the code"
+   }
+  ]
+ },
+ "fd_line69": {
+  "file": "docs/FORK-DELTA.md",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "`extractMySqlBinlogVersion`; quick task `261107-2v4` |",
+    "new": "`extractMySqlBinlogVersion` |"
+   },
+   {
+    "op": "replace",
+    "old": "After deploy, new MySQL `_version` values are at least 2^40, so rolling back",
+    "new": "After deploy, new MySQL `_version` values for a binlog file sequence of at least 1 are at least 2^40, so rolling back"
+   }
+  ]
+ },
+ "fd_item14": {
+  "file": "docs/FORK-DELTA.md",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "and what it does not (a client V2 insert whose batch has been sent while the server streams progress headers,",
+    "new": "and what it does not (a client V2 insert with `async=false`, the client default, whose batch has been sent while the server streams progress headers,"
+   },
+   {
+    "op": "replace",
+    "old": "and a timed-out insert may still be committed; it is pinned Docker-free by `InsertTimeoutHelpTextPinUnitTest` against the measured phrases (`.planning/milestones/v1.7.0_gg8-phases/46-insert-timeout-limits/46-COMMAND-EVIDENCE.md` E-13, corrected in E-17), and the old claim",
+    "new": "and a timed-out insert may still be committed, and that ClickHouse drops a batch retried under the same `insert_deduplication_token` only when the target table keeps a deduplication log (a `ReplicatedMergeTree` table within its deduplication window, or a `MergeTree` table with `non_replicated_deduplication_window` above 0, which is 0 by default), where the text up to `v1.7.0_gg8` said that ClickHouse drops duplicates; it is pinned Docker-free by `InsertTimeoutHelpTextPinUnitTest` against the measured phrases, and the old claim"
+   }
+  ]
+ },
+ "fd_gg9": {
+  "file": "docs/FORK-DELTA.md",
+  "ops": [
+   {
+    "op": "replace",
+    "old": "with the baseline `v1.7.0_gg7`.\n\nThe most expensive fact of the `v1.6.0` sync",
+    "new": "with the baseline `v1.7.0_gg7`.\n\nThe release after that is `v1.7.0_gg9`. It carries the monotonic MySQL `_version` of `DebeziumRecordConvertor` (the row of the Connector source table; upstream issue #870), the corrected help text of `clickhouseClientInsertTimeoutMs` (item 14) and the `close(partitions)` fix (item 13). Its changes are in the `1.7.0_gg9` section of `CHANGELOG.md`.\n\nThe most expensive fact of the `v1.6.0` sync"
+   }
+  ]
+ },
+ "changelog_gg9": {
+  "file": "CHANGELOG.md",
+  "ops": [
+   {
+    "op": "prepend",
+    "text": "# 1.7.0_gg9, Unreleased\n\nThis fork release is built on the same upstream base as `1.7.0_gg8` (upstream `1.7.0` plus its untagged tail up to\n`83808df9`). It lists the fork's own changes since `v1.7.0_gg8`: a monotonic `_version` for MySQL sources with\n`debeziumCDCEnabled=true` (upstream issue #870), the `close(partitions)` fix and a corrected help text for\n`clickhouseClientInsertTimeoutMs`. See [docs/FORK-DELTA.md](docs/FORK-DELTA.md) for everything the fork patches on top\nof upstream.\n\n## Bug Fixes\n\n* With `debeziumCDCEnabled=true` and a MySQL source, `_version` is now `(binlog file sequence << 40) | source.pos`\n  whenever `source.file` is a schema field whose numeric suffix parses, the file sequence is below 2^24 and the position\n  is below 2^40. `_version` therefore keeps growing across binlog file rotations and from snapshot events to streamed\n  events, which a `ReplacingMergeTree(_version, ...)` table needs to keep the later row; before, it came from the GTID\n  sequence or from `source.pos`, which restarts after every rotation (upstream issue #870). The PostgreSQL `lsn` rule\n  still comes first, and a missing, null, unparseable or out-of-range `source.file` falls back to the previous rules\n  unchanged (GTID sequence, then `source.pos`, then SQL Server, then 0). Ordering across a failover to another MySQL\n  server is not covered, because file names and positions are per server. Rollback: after deploy, new MySQL `_version`\n  values for a binlog file sequence of at least 1 are at least 2^40, so after a rollback of the jar later events lose\n  to rows written with a `_version` at or above 2^40. Pinned by `DebeziumRecordConvertorTest`.\n* `ClickHouseSinkTask.close(partitions)` now runs the delivery strategy's `close` in a `finally`, so a partition removal\n  in the proxy task that throws no longer skips it: with the at-least-once and exactly-once buffered strategies the\n  records buffered for the closed partitions are still dropped, and the removal's exception still reaches the caller of\n  `close(partitions)`. The case where both steps throw is not pinned. This closes the `close(partitions)` residual of\n  the `1.7.0_gg8` Known Issues. Pinned by `ClickHouseSinkTaskStopUnitTest`.\n\n## Improvements\n\n* The help text of `clickhouseClientInsertTimeoutMs` now says that the client V2 insert it does not bound, one whose\n  batch has been sent while the server keeps sending progress headers, is one with `async=false`, the client default. It\n  no longer says that ClickHouse drops duplicates in exactly-once mode. It now says that the retry reuses\n  `insert_deduplication_token` in every mode except `exactlyOnce=false` with `ignorePartitionsWhenBatching=true`, which\n  sends no token, and that a batch retried under the same token is dropped only when the target table keeps a\n  deduplication log, a `ReplicatedMergeTree` table within its deduplication window or a `MergeTree` table with\n  `non_replicated_deduplication_window` above 0 (the default is 0, and a `MergeTree` table without a window stores the\n  retried batch a second time). Only the text changes: the type, default and validator of the setting are unchanged.\n  Pinned by `InsertTimeoutHelpTextPinUnitTest`.\n\n"
+   }
+  ]
+ }
+}

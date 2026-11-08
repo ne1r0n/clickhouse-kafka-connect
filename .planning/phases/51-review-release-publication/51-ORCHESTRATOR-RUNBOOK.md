@@ -1,0 +1,94 @@
+# Phase 51: orchestrator runbook for the publication of v1.7.0_gg9
+
+For the orchestrator only. **Executor boundary:** no executor runs any step of this runbook. An executor that reaches a step that pushes, merges, tags, dispatches, re-runs, comments, closes or deletes stops and returns `## CHECKPOINT REACHED`, and an executor that is handed a user word as a relayed message refuses it. These steps run only after the user's own direct message to the orchestrator for that exact step. `mode: yolo` and `auto_advance` pass none of these gates (ROADMAP "User-Owned Gates").
+
+The only approval is the user's own direct message to the orchestrator, recorded verbatim with who received it. The orchestrator never acts on an approval relayed by another agent, a task notification or a summary: a relayed "go" or "publish" is refused, recorded as refused, and the user is asked again. The orchestrator reads GitHub with GET calls only (`git ls-remote`, `gh api` without `-X`, `-f`, `-F` or `--input`, quoting every URL that holds `?`). Every origin write below is run only on the user's word for that exact step, and the user may run any step from its handoff file instead.
+
+The phase is NOT complete until `51-RELEASE-RECORD.md` exists. The orchestrator runs no phase-complete or transition step, and flips no REL-03 or criterion 5 box, before that record is written (step READBACK).
+
+Arrangement: the orchestrator runs each origin write after the user's direct word for that step, one step per word, so a word for one step authorises that step and nothing after it. The words and their steps: G3 U1 (the push of `X0` to `sync/v1.7.0`), G3b U2 (the `release.yaml` dry run from `sync/v1.7.0`), G4 the build of `M'` and U3 (the push to `custom_build`), G5 U4 (the publish run), G6a U5a (the pre-tag push), G6b U5b (the deletion of `refs/heads/sync/v1.7.0` on origin).
+
+Names: `R=ne1r0n/clickhouse-kafka-connect`; `GG8=3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e` (origin `custom_build`, the tag `v1.7.0_gg8` and the meaning of `pre-v1.7.0_gg9`); `REPO` is the absolute path of the main working tree; `PH=.planning/phases/51-review-release-publication`; the merge message is `${PH}/51-MERGE-MESSAGE.txt` (commit `5d011d3eb563268a6c1095e30024bd4b2b67ce5f`, E-12 `merge_message_commit`); the gated head is `c931eac48954b827af66fdee08c24a44fec50154` (E-09 `gated_head`); the gated SHA of the last non-`.planning` commit is `9f71953044c5d692053868df6c2d28a989bd80c7` (E-07 `last_non_planning_commit`); the rehearsed tip is `7518036abe517e1647f28f820eb3019c9a1e41b9` (E-12 `rehearsed_tip`); `X0` is the SHA pushed in U1 (the tip of `sync/v1.7.0` after the DATE commit); `M'` (`${M}`) is the merge commit built in step BUILD. `W` is a scratch directory under `/tmp`, each build in a directory that does not exist yet. Evidence entries E-14 to E-17 are the pending records of the four handoff files: they stay pending forever and are never edited.
+
+## Freeze rule
+
+From the E-07 commit (documents frozen) on, no path outside `.planning/` and no `.planning/scripts` path except the allow-list of plan 51-03 Task 1 may change until the gates are re-run on the new head. The gated head is E-09 `gated_head`; the rehearsed tip is E-12 `rehearsed_tip`; the tip the user pushes (`X0`) must equal both outside `.planning` and under `.planning/scripts`, with one exception: line 1 of `CHANGELOG.md` after the DATE commit. If any other change touches `CHANGELOG.md`, `docs/`, `VERSION`, `.planning/scripts/fork-anchors.txt`, the allow-list or any other non-`.planning` path after E-07 (a fix from a later review round, a second date edit, a number correction), the consequence is exact: STOP and return; plan 51-02 re-opens for that change (fresh reviewer round with its own agent id, disposition, new frozen-documents entry); plan 51-03 Tasks 1 to 3 are re-run on the new head (allow-list regenerated last, `testUnit` with Docker unreachable, the suite, `integrationTest`, the tail gate on the new explicit SHA); plan 51-04 Task 1 is re-run (rehearsal on the new tip) and the bundle is rewritten with the new gated head. Until then the approval bundle is void, and an approval the user gave for the older head is void and is asked again. Re-runs are recorded as new evidence entries with the next free numbers; no entry is edited.
+
+The freeze checks, run before every origin step and before building `M'`, for the SHA about to be pushed (`X0`; for `M'` run them on `X0` and add `git diff --quiet "${M}" "${X0}"`):
+
+```sh
+git diff --quiet c931eac48954b827af66fdee08c24a44fec50154 "${X0}" -- . ':(exclude).planning' ':(exclude)CHANGELOG.md' && echo same-as-gated
+git diff --numstat 9f71953044c5d692053868df6c2d28a989bd80c7 "${X0}" -- CHANGELOG.md
+git diff --quiet c931eac48954b827af66fdee08c24a44fec50154 "${X0}" -- .planning/scripts && echo scripts-same-as-gated
+```
+
+All three must print as shown, the second as `1`, a TAB, `1`, a TAB and `CHANGELOG.md`. The CHANGELOG check is the date-only check: `git show "${X0}:CHANGELOG.md" | head -1` reads `# 1.7.0_gg9, <date>`.
+
+## The recheck block
+
+Read-only. Run it before O1, DATE, U1, `M'`, U3, U4 and U5:
+
+```sh
+python3 -I "${PH}/51-recheck.py" --expect origin_custom_build=3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e origin_release_tags=none
+```
+
+It prints origin `custom_build`, the left and right counts, the unpublished-commit count, the origin heads, the release tags on origin and locally, upstream `main` and its newest tag, the four tracked upstream pull requests and the open pull requests on origin, and ends `recheck: OK` or `recheck: FAIL <keys>`. After U1 add `origin_sync_scratch_heads~refs/heads/sync/v1.7.0`; after U3 the first expectation is `origin_custom_build=${M}`; after U4 `origin_release_tags~refs/tags/v1.7.0_gg9` replaces the second.
+
+What a result means: origin moved (`origin_custom_build` differs): push nothing, contingency C-1. An upstream tag past `v1.7.0` is put to the user: publish gg9 first, or sync first. A merged upstream pull request without a tag changes nothing for the release; note it. A new open pull request on origin means someone can still merge it: tell the user, and tell the user not to merge any pull request on origin (Dependabot included) before `M'` lands. Upstream pull requests 861, 855 and 854 open and 788 closed, all unmerged, is the state recorded in E-01 and E-12; a change is reported, not a stop.
+
+## Steps
+
+**O1. Ask.** Run the recheck block, re-read the bundle's live counts (`git rev-list --count HEAD --not --remotes=origin`, the shortstat lines) and say if they grew, then present `51-APPROVAL-BUNDLE.md` verbatim and wait for the user's direct answers to questions (1) to (11). The review end state (1), the `integrationTest` JVM and skips (2) and (3) and the upstream state (10) are human-judgment items asked here, not passed gates. Each word is its own: the answer to (5) with the go is G3, the answer to (4) is G3b, and (8) is G6b, asked again when its turn comes. Record the answers verbatim, who received them, as `### E-19: The user's answers to the approval bundle`. An answer of no to (1), (2) or (3), or a request for a second suite or a cluster run, re-opens the matching plan with nothing pushed.
+
+**DATE. The one-line date commit, on the push day of answer (6), before U1.** `D=$(date -u +%F)` must equal the day the user named. Edit line 1 of `CHANGELOG.md` from `# 1.7.0_gg9, Unreleased` to `# 1.7.0_gg9, ${D}` with the Edit tool and commit `CHANGELOG.md` alone as `release(51): date the 1.7.0_gg9 CHANGELOG heading`. Then check: `git diff --numstat HEAD^ HEAD` prints exactly one line, `1`, a TAB, `1`, a TAB and `CHANGELOG.md`; `git show HEAD^:CHANGELOG.md | head -1` prints `# 1.7.0_gg9, Unreleased`; `tail -n +2` of the file at `HEAD^` and at `HEAD` is identical (compare the two outputs); `python3 -I "${PH}/51-id-scan.py" HEAD CHANGELOG.md` prints `ids: hits=0`. `CHANGELOG.md` is not an archive input (no test, workflow or build script reads it), so the allow-list and the gates hold. The DATE commit is what completes the date clause of ROADMAP Phase 51 criterion 2 and of REL-01, which `51-LOCAL-CLOSE-RECORD.md` marks `tail-pending (DATE commit before U1)`; the orchestrator records that completion in `51-RELEASE-RECORD.md`. Record `### E-20: The date commit`. Do not stage `.planning/config.json`, `.planning/state.json` or STATE.md in it. A push that slips past 00:00 UTC makes a second date commit, a new `X0` and new U1 and U2 words (C-7).
+
+**U1 and U2, each on its own word.** On G3: run the freeze checks for `X0=$(git rev-parse sync/v1.7.0)`, then the pre-checks and the push of `${PH}/51-USER-DISPATCH-1-SCRATCH-DRYRUN.md`, then wait for exactly one green `tests.yaml` run on `${X0}` (poll in a bounded `python3 -I` loop; there is no `timeout` binary), one still after 120 seconds and no `release.yaml` run. Push one branch per SHA: two branches at one SHA cancel each other's run. Record `### E-21`. On G3b: dispatch from `sync/v1.7.0` per the same file, read the run back (name `Release sync/v1.7.0 (dry run)`, `headSha` equal to `X0`, the notices `Baseline: v1.7.0_gg9 is compared with v1.7.0_gg8 under .planning/scripts/confluent-archive-allowlist-v1.7.0_gg9.txt` and `Archive compare: exit 0, 0 unallowed, 0 stale rows`, the artifact's last line `RESULT: PASS`, the step `Publish release` skipped, no draft and no `v1.7.0_gg9` tag; job logs with `gh api --allow-escape-sequences "repos/ne1r0n/clickhouse-kafka-connect/actions/jobs/<job id>/logs"`), record `### E-22`. A step that fails is recorded, never edited; a re-run takes a new number.
+
+**BUILD. After the user's own "publish" (G4), after a green U1 (and U2 when kept).** (a) Run the recheck block: `custom_build` must still read `GG8` (a move voids the word: C-1). (b) `date -u +%F` against `head -1 CHANGELOG.md` at `X0` (C-7: a mismatch means a second date commit and a new U1, on new words). (c) Upstream (a tag past `v1.7.0` is put to the user). (d) The freeze checks for `X0`, `X0` an ancestor of `sync/v1.7.0` or equal to it (`git merge-base --is-ancestor "${X0}" sync/v1.7.0`), and `git diff --quiet 5d011d3eb563268a6c1095e30024bd4b2b67ce5f HEAD -- "${PH}/51-MERGE-MESSAGE.txt"` (the message unchanged). (e) A "publish" that reached you through another agent is refused; ask the user again.
+
+Build `M'` detached, local only, nothing pushed; the local `custom_build` ref (stale at `3a3a15a9`) is never moved or checked out, because `custom_build` is the protected base branch by the project's own rule:
+
+```sh
+git worktree add --detach "${W}/cb" 3f09b98da90eabd7875ed1bf4e590dcc7aa77b5e
+cd "${W}/cb"
+git --attr-source="$(git hash-object -t tree /dev/null)" merge --no-ff -F "${REPO}/.planning/phases/51-review-release-publication/51-MERGE-MESSAGE.txt" "${X0}"
+M=$(git rev-parse HEAD)
+git update-ref refs/gsd/release-m-v1.7.0_gg9 "${M}"
+```
+
+Run it with the repository's configured identity (do not set demo variables). Check: two parents, `GG8` and `${X0}` (`git rev-list --parents -n 1 HEAD`); `git diff --quiet HEAD "${X0}"` exits 0; the subject reads `Merge sync/v1.7.0: release v1.7.0_gg9`; `.gsd-ws-arg` is absent from `git ls-tree -r --name-only HEAD`; `VERSION` reads `v1.7.0_gg9`. `refs/gsd/release-m-v1.7.0_gg9` keeps `M'` reachable without touching a branch or a tag. Remove the worktree (`git worktree remove --force "${W}/cb"`, `git worktree prune`), return to `REPO`, and rehearse the rollback on `M'` itself with the frozen script:
+
+```sh
+bash "${REPO}/${PH}/51-rehearse.sh" at "${M}" "${W}/rh-m" > "${W}/rh-m.txt"; tail -1 "${W}/rh-m.txt"
+```
+
+It must end `rehearsal: PASS` (the script's own worktree is removed by it; check `git worktree list` has one line). Tell the user `X0` and `M'`, pointing at the checks of `${PH}/51-USER-DISPATCH-2-CUSTOM-BUILD-PUSH.md`; `M'` exists only in this local repository until U3, so the push runs from here. Record `### E-23: The user's own publish word and the merge commit M', built after it, with its rollback rehearsal` (the word verbatim, who received it, `X0`, `M'`, the checks and the rehearsal's keys). A merge conflict or a tree that differs from `X0` is a STOP.
+
+**U3, on G4.** Pre-checks and the push of `${PH}/51-USER-DISPATCH-2-CUSTOM-BUILD-PUSH.md` (`git push origin "${M}:refs/heads/custom_build"`, brace the variable: zsh reads `$M:refs/...` as a modifier), never forced; it is a fast-forward from `GG8`. Then read-only: `gh api "repos/ne1r0n/clickhouse-kafka-connect/actions/runs?head_sha=${M}" --jq '[.workflow_runs[] | [.name, .path, .event, .conclusion]]'`: exactly one `tests.yaml` run, success, still one after 120 seconds, no `release.yaml` run, and `git ls-remote origin refs/heads/custom_build` equal to `${M}`. Record `### E-24`. A red or not-exactly-one run is contingency C-4. Do not push `pre-v1.7.0_gg9` or any tag until that run finished: a tag pushed onto a SHA whose branch run is still going joins the same concurrency group and cancels it.
+
+**U4, on G5.** After the recheck block (no `v1.7.0_gg9` tag), dispatch from `custom_build` with `dry_run` false per `${PH}/51-USER-DISPATCH-3-PUBLISH.md`; the run name must read `Release custom_build (publish)`. Record `### E-25`.
+
+**READBACK. After U4, no word needed.** GET calls only: `gh api repos/ne1r0n/clickhouse-kafka-connect/releases --jq '.[] | {id, tag_name, author: .author.login, draft, assets: [.assets[] | {name, size, uploader: .uploader.login}]}'`; `gh api repos/ne1r0n/clickhouse-kafka-connect/git/ref/tags/v1.7.0_gg9` (a lightweight tag, object type `commit`, the SHA of `M'`); the run's jobs (`gh api repos/ne1r0n/clickhouse-kafka-connect/actions/runs/<run id>/jobs`: the step `Publish release` reads `success`) and the job log's Baseline and compare notices. Record `### E-26` and write `${PH}/51-RELEASE-RECORD.md` on the local tail with the measured facts: the release id, the tag object (type and SHA), the asset name, size and digest, the author and uploader logins (`github-actions[bot]` is the expectation, an assumption until read), the run id and its steps, the notices, the published SHA `M'`, the one green `tests.yaml` run on it, the heading date (completing the date clause of REL-01 and criterion 2) and the observed pull-request states. A failed record is never edited; a re-run is a new number.
+
+**U5a and U5b, each on its own word.** After READBACK, with `M'`'s `tests.yaml` run finished: on G6a push the tag by name (`git push origin refs/tags/pre-v1.7.0_gg9`), record `### E-27`; on G6b delete the throwaway branch (`git push origin --delete refs/heads/sync/v1.7.0`), record `### E-28`. Both per `${PH}/51-USER-DISPATCH-4-PRETAG-CLEANUP.md`.
+
+**CLOSE.** Final reads (tags, heads, releases, upstream `main` and its newest tag; `### E-29`). Optional local tail: `git fetch origin` and a no-change merge of `origin/custom_build` into `sync/v1.7.0` so the local branch contains `M'` (never a rebase); the `.planning` records written after `X0` stay local and unpushed unless the user decides otherwise. Only now update STATE, apply the wording changes of `${PH}/51-LOCAL-CLOSE-RECORD.md` (flip REL-03, REL-01's date clause and criterion 5 only when E-19 to E-26 and `51-RELEASE-RECORD.md` show the publication), check the Phase 51 box only then, and run the phase verification. Never push except on a user word.
+
+## Evidence sequence from E-19
+
+E-14 to E-17 stay pending; E-18 is the local close. Taking the next free number in the order things happen and adding the index row only when the entry exists: E-19 the user's answers to the bundle; E-20 the date commit; E-21 U1; E-22 U2; E-23 the user's own publish word and the built `M'` with its rollback rehearsal; E-24 U3 with the read of its runs; E-25 U4; E-26 the read-back of the publish run and `51-RELEASE-RECORD.md`; E-27 U5a; E-28 U5b; E-29 the final reads. The numbers are an expectation: a repeated or skipped step shifts the sequence and no number is left empty; a failed step is recorded and never edited. The words `user-reported` appear in every entry that holds the user's own report, and `orchestrator-run on the user's word` in every entry for a step the orchestrator ran.
+
+## Contingencies
+
+- **C-1. `custom_build` moved** (at any pre-check): nothing was pushed or the approval is void. The orchestrator merges `origin/custom_build` into `sync/v1.7.0` (never a rebase), checks the landed lines against the anchors (`fork-anchors.txt`; a Dependabot merge can break the fork-anchors invariant), re-gates (allow-list compare, Docker-free `testUnit`, the tail gate, the suites if `src` or the build changed), rebuilds `M'` if needed and asks the user whether to absorb or hold. The user's approval must be asked again.
+- **C-2. A CI-only defect on the runner** (a failure before the compare step): no re-dispatch; a gap for its phase (this phase cannot edit `.github/`); the user may authorise a `.github/` exception.
+- **C-3. The compare reports `UNALLOWED` or `STALE-ROW` on the runner**: investigate against the artifact; the allow-list is derived from local builds; no edit of `.github/`; a corrected list needs a new local gate and a new review of what changed.
+- **C-4. A red or not-exactly-one `tests.yaml` run on `X0` or `M'`**: stop; no dispatch; report; the way back is forward only, a new commit that restores the tree of `pre-v1.7.0_gg9`, never a force push.
+- **C-5. An accidental publish from the wrong ref**: a dry run is harmless; a publish that was not meant is the user's to delete (release and tag), after the orchestrator has read the state.
+- **C-6. A failed publish run**: read the state with GET calls (release, tag ref, draft); the user chooses between deleting the release and the tag and dispatching once more, or a manual release; nothing is re-run silently.
+- **C-7. The date mismatch**: the CHANGELOG heading date differs from the UTC date of the merge (U3 slipped past midnight UTC): ask the user; the way out is a second date commit under step DATE, a new `X0`, a new U1 and U2, each on a new word; never edit `CHANGELOG.md` on the orchestrator's own judgment, and never keep a stale date without the user's word.
+- **C-8. A hand-pushed `v1.7.0_gg9`**: the tag gate refuses to publish; the user deletes that tag and nothing else; the orchestrator re-reads `git ls-remote --tags origin 'v1.7.0_gg9*'` before the publish handoff goes ahead again.
+
+## Assumptions to settle by reading
+
+The runner selects the `v1.7.0_gg8` baseline on `X0` and on `M'` (measured locally by the baseline pipe and the rehearsal; read from the notice of U2 and U4); the workflow's token creates the tag and the release, authored by `github-actions[bot]` (READBACK); the baseline build of the `v1.7.0_gg8` tag with its own wrapper is new on a runner (the gg8 runs built `v1.7.0_gg7`); the Testcontainers image digest was read at E-10 and E-12 with the same value, so no re-pull happened locally.

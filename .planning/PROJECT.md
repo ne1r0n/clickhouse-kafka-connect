@@ -2,7 +2,7 @@
 
 ## What This Is
 
-The `custom_build` branch of `ne1r0n/clickhouse-kafka-connect` (version `v1.7.0_gg7`) is a fork of the official ClickHouse Kafka Connect sink, carrying custom SMTs, table filtering, `Dynamic` column support, a metadata-free JSON insert path, and JMX naming changes used in CDC (Debezium) pipelines into ClickHouse. The first milestone (`v1.2.9_gg4-tests`) audited the existing tests for everything the fork added on top of upstream, wrote the missing unit and integration tests, and fixed the bugs those tests uncovered — delivering a fully green suite, a coverage report, and CI running it on every push.
+The `custom_build` branch of `ne1r0n/clickhouse-kafka-connect` (version `v1.7.0_gg8`) is a fork of the official ClickHouse Kafka Connect sink, carrying custom SMTs, table filtering, `Dynamic` column support, a metadata-free JSON insert path, and JMX naming changes used in CDC (Debezium) pipelines into ClickHouse. The first milestone (`v1.2.9_gg4-tests`) audited the existing tests for everything the fork added on top of upstream, wrote the missing unit and integration tests, and fixed the bugs those tests uncovered — delivering a fully green suite, a coverage report, and CI running it on every push.
 
 The second milestone (`v1.6.0_gg1-sync`) cashed that in: 581 commits of upstream (`v1.2.9` → `v1.6.0`) merged into `custom_build` with the suite as the acceptance gate, every fork feature either re-applied onto upstream's rewritten code or consciously retired in favour of upstream, and the result published as `v1.6.0_gg1`. What the fork still patches, and what it gave up, is recorded in `docs/FORK-DELTA.md`.
 
@@ -19,6 +19,8 @@ The seventh milestone (`v1.7.0_gg5-ci`) brought the fork's workflows current wit
 The eighth milestone (`v1.7.0_gg6-maintenance`) absorbed every open Dependabot update including the ClickHouse client `0.11.0`, took upstream's untagged tail (`additionalRetriableErrorCodes`), fixed the offsets a buffered connector commits under a topic-renaming SMT, hardened CI (version bump script, archive compare in both release workflows) and published `v1.7.0_gg6` with an independently reviewed operator note. The publish run created the tag and the release for the first time.
 
 The ninth milestone (`v1.7.0_gg7-followup`) closed the follow-ups `v1.7.0_gg6` left open. gson 2.15.0 and `setup-gradle` 6.4.1 were absorbed, the writer and the Keeper provider now close the helper clients they create, a stalled client V2 `async=false` insert ends after `clickhouseClientInsertTimeoutMs` as a retriable timeout (an insert that streams progress headers still escapes the bound, measured and recorded), a buffered connector under a topic-renaming SMT reports offsets under the original topic on the Direct path, a `RetriableException` anywhere in the cause chain stays retriable, and a start-up WARN names `additionalRetriableErrorCodes` outside the vetted set. The result is published as `v1.7.0_gg7` with an independently reviewed operator note (`docs/ROLLOUT-v1.7.0_gg7.md`, 33 labelled rows).
+
+The tenth milestone (`v1.7.0_gg8-closeout`) closed the gaps `v1.7.0_gg7` left open and took upstream's new tail. Upstream's `83808df9` was merged mechanically behind the rollback tag `pre-v1.7.0_gg8`, and the record-context serialization failures it brings (#857) are kept value-free on the RowBinary and the JSON insert routes, while the slash-column describe fix (#839) and the `fromJsonRow` change were reconciled with the fork's raw-identifier matching. A client V2 insert that cannot send its body within `clickhouseClientInsertTimeoutMs` now fails retriably at the bound, and the client V1 insert sites wait through a bounded response wait; the limits that remain were measured against a real ClickHouse and recorded (FORK-DELTA item 14, with the accepted risk that a retry after the bound can duplicate rows when `exactlyOnce=false`). `ClickHouseSinkTask.stop()` now reaches the proxy task's stop in a `finally`, the unbounded redelivery of a `RetriableException` from `put` is pinned and recorded as a limit (FUT-05 closed with no validator), and the Phase 37 leftovers each ended fixed or closed with a reason in a 57-row ledger. A manual check of the 27 shipped dependency coordinates found no open advisory. The result is published as `v1.7.0_gg8` (merge `3f09b98d`, 2026-11-06) with an independently reviewed operator note (`docs/ROLLOUT-v1.7.0_gg8.md`, 22 labelled rows).
 
 ## Core Value
 
@@ -40,7 +42,8 @@ Every behavior the fork adds on top of upstream is pinned by an automated test t
 
 </details>
 
-## Current Milestone: v1.7.0_gg8-closeout Gap Closure, Upstream Tail & Release
+<details>
+<summary>Milestone scope as planned — <code>v1.7.0_gg8-closeout</code> Gap Closure, Upstream Tail &amp; Release (shipped 2026-11-06)</summary>
 
 **Goal:** Close every known gap left by `v1.7.0_gg7-followup`, take upstream's new tail (`main` `9bed6f79` → `83808df9`) while keeping the fork's value-free error policy, and publish `v1.7.0_gg8` with the suite green on ClickHouse `latest` × client V2 and CI green on the published SHA.
 
@@ -53,7 +56,34 @@ Every behavior the fork adds on top of upstream is pinned by an automated test t
 
 **Out of scope:** new connector features, running the upgrade on production connectors, open upstream PRs #861, #855, #854 and #788 (not merged upstream), many-to-one rename and partition-changing SMT limits for exactly-once (design limit). `NIGHTLY_ENABLED` and Dependabot settings stay with the user.
 
+</details>
+
+## Current Milestone: v1.7.0_gg9 #870 Fix Release
+
+**Goal:** Publish `v1.7.0_gg9` carrying the monotonic MySQL `_version` fix (upstream #870, already committed in quick task 261107-2v4), plus the quick or critical debts left by `v1.7.0_gg8`. Kept short on purpose.
+
+**Target features:**
+- Release: `VERSION`, CHANGELOG, FORK-DELTA, merge `origin/custom_build` into `sync/v1.7.0` (never a rebase), push only on the user's word.
+- Quick gg8 debts: `clickhouseClientInsertTimeoutMs` help text (the `async=false` scope and the unconditional-dedup clause, V2 only), `close(partitions)` without `finally`, stale FORK-DELTA wording (INT-9 and five older planning identifiers), a fresh review of the WR-20/WR-21 fixes (`315f5de1`), `integrationTest` on the release tip.
+
+**Out of scope for this milestone:** everything about client V1 (it will be removed), backlog P1–P16, the Confluent `7.9.1-ccs` question, the red upstream-inherited nightly, the `keepFirst`/`putDirect`/JSON `IOException` backlog.
+
 ## Current State
+
+**Shipped:** `v1.7.0_gg8-closeout` (published 2026-11-06, closed the same day). It covered 5 phases (45–49), 25 plans, 50 tasks and 26/26 requirements. The milestone audit is `tech_debt` with no gaps: requirements 26/26, phases 5/5, integration 8/9, flows 7/7 (the one miss is stale publication wording in FORK-DELTA lines 5 and 318, a documentation miss). It closed as an `override_closeout`.
+
+`v1.7.0_gg8` is on `origin/custom_build` as the `--no-ff` merge `3f09b98d` (parents `94834763` and the scratch tip `3d832375`), with one green `tests.yaml` run (42281577182). The tag `v1.7.0_gg8` and the GitHub release (author `github-actions[bot]`, one asset, sha256 `4c04595d…8b4453`) were created by the publish run `42284002519` under the workflow token. `pre-v1.7.0_gg8` (rollback → `94834763`) is on `origin`; the scratch branch and the two `scratch/clt-07-*` branches were deleted from `origin`. A dry run from a scratch branch (`42280220884`) and the publish run both passed the archive compare under the 17-row exact allow-list (0 unallowed, 0 stale).
+
+`testUnit` runs 2,325 tests with Docker unreachable. Two full runs on one pinned ClickHouse `latest` (26.10.3.7, one image digest) × client V2 ran 2,928 tests each, 0 failures, 18 named skips, equal test by test, on the default toolchain (Gradle 9.8.2, launcher JVM 21.0.12.1). `integrationTest` was not re-run. The ClickHouse client is `0.11.0`. The anchors invariant reads 218 rows and the allow-list has 17 exact rows and no wildcard.
+
+Code: 6 files changed in `src/main` (+428/−72), 28 in `src/test` (+5,172/−25); 42 files outside `.planning/` (+5,948/−130) since `v1.7.0_gg7` (`94834763`).
+
+**What operators will see** (each in `docs/ROLLOUT-v1.7.0_gg8.md`, 22 labelled rows): serialization failures carry no record value in the message, cause chain, stack trace, DLQ headers or logs at DEBUG and above; a client V2 insert whose body write stalls and a client V1 insert that gets no response now end as retriable errors at `clickhouseClientInsertTimeoutMs`, a client V2 `async=false` insert that keeps streaming progress headers after its body was sent is still not bounded, and a timed-out insert is not rolled back; a stopping task reaches the proxy task's stop even when the delivery strategy's `stop()` throws; and a `RetriableException` from `put` is still redelivered without bound and bypasses `errors.tolerance` and the DLQ, recorded as a limit.
+
+**Knowingly open in the published `v1.7.0_gg8`:** see the Known gaps list of the `v1.7.0_gg8` entry in `MILESTONES.md` (the two `clickhouseClientInsertTimeoutMs` help-text clauses, accepted risk AR-46-01, the unbounded `RetriableException` redelivery, `close(partitions)` without a `finally`, the JSON route wrapping of non-Jackson `IOException`s, the first-put matrix through `putDirect`, test-scope advisories P1–P16, the Confluent `7.9.1-ccs` question, FORK-DELTA lines 5 and 318 on `origin`, and the local `.planning` tail that is on no origin ref).
+
+<details>
+<summary>Previous state — <code>v1.7.0_gg7-followup</code> (shipped 2026-11-03)</summary>
 
 **Shipped:** `v1.7.0_gg7-followup` (published 2026-11-03, closed 2026-11-04). It covered 6 phases (39–44), 22 plans, 59 tasks and 23/23 requirements. The milestone audit is `tech_debt` with no gaps: requirements 23/23, phases 6/6, integration 15 wired / 5 partial / 0 broken (documentation and label gaps), flows 4/6. It closed as an `override_closeout`.
 
@@ -65,7 +95,9 @@ Code: 8 files changed in `src/main` (+194/−22); 40 files outside `.planning/` 
 
 **What operators will see** (each in `docs/ROLLOUT-v1.7.0_gg7.md`, 33 labelled rows): a stalled client V2 insert now ends after `clickhouseClientInsertTimeoutMs` as a retriable error with no DLQ record, an insert that keeps streaming progress headers escapes that bound, a stopping task closes its helper clients, and a start-up WARN names unvetted `additionalRetriableErrorCodes`.
 
-**Knowingly open in the published `v1.7.0_gg7`:** see the Known gaps list of the `v1.7.0_gg7-followup` entry in `MILESTONES.md` (the CHANGELOG `stop()` wording, the `clickhouseClientInsertTimeoutMs` help text, IN-03, the Phase 37 `src/main` rows, write-side stalls and client V1 inserts unbounded, FUT-05, scratch branches on `origin`).
+**Knowingly open in the published `v1.7.0_gg7`:** see the Known gaps list of the `v1.7.0_gg7-followup` entry in `MILESTONES.md` (the CHANGELOG `stop()` wording, the `clickhouseClientInsertTimeoutMs` help text, IN-03, the Phase 37 `src/main` rows, write-side stalls and client V1 inserts unbounded, FUT-05, scratch branches on `origin`). These were closed or recorded in `v1.7.0_gg8`, except as listed in the current state above.
+
+</details>
 
 <details>
 <summary>Previous state — <code>v1.7.0_gg6-maintenance</code> (shipped 2026-11-01)</summary>
@@ -263,7 +295,13 @@ Test code grew from the upstream baseline to 15,179 LOC across `src/test` and `s
 
 ## Next Milestone Goals
 
-No milestone is active. Candidates: the Known gaps of `v1.7.0_gg7-followup` (the CHANGELOG `stop()` wording and the insert-timeout help text, which need the user's approval to edit `src/main` or a published note; the task-level `stop()` without `try`/`finally`; the Phase 37 `src/main` rows), the next *tagged* upstream sync (upstream's newest tag is still `v1.7.0`; its pull requests #861, #855 and #857 are open) and the upstream workflows still on `@v3`-era actions.
+No milestone is active. Candidates carried from the `v1.7.0_gg8` audit (`tech_debt`); none is scheduled and nothing here is decided:
+
+- The shipped help text of `clickhouseClientInsertTimeoutMs` lacks the `async=false` scope of the progress limit and says ClickHouse drops duplicates unconditionally (a source change plus a new pin; flagged in note row T9).
+- `close(partitions)` has no `finally`; the JSON route wraps non-Jackson `IOException`s; the first-put matrix is not driven through `putDirect`.
+- The test-scope advisories P1–P16 and the Confluent `7.9.1-ccs` question carried in the Phase 48 ledger.
+- Publishing the local `.planning` tail (it is on no origin ref, and `3f09b98d` is not an ancestor of the local `sync/v1.7.0`) needs a merge of `origin/custom_build` first, never a rebase, and the user's word. FORK-DELTA lines 5 and 318 are already reworded locally; on `origin` they still describe `v1.7.0_gg8` as unpublished until that push.
+- The next *tagged* upstream sync (upstream's newest tag is still `v1.7.0`; its pull requests #861, #855 and #854 stay open) and the upstream workflows still on `@v3`-era actions.
 
 <details>
 <summary>Milestone scope as planned — <code>v1.7.0_gg5-ci</code> CI &amp; Release Workflow Modernization (shipped 2026-10-27)</summary>
@@ -642,6 +680,22 @@ Local `main` is exactly upstream `v1.2.9` (`bec167d`). Upstream `v1.6.0` is `789
 - ✓ The gg1 and gg6 notes and FORK-DELTA are corrected against the GitHub API; every Phase 37 row has a fixed commit or an owned deferral (DOC-01, DOC-02) — Phase 43
 - ✓ `v1.7.0_gg7` is published: VERSION, CHANGELOG, FORK-DELTA, a five-round reviewed rollout note, the gg7 allow-list, two full suites, a runner-proven dry run, `--no-ff` merge `94834763`, tag and release created by the publish run (RLS-01..RLS-04) — Phase 44
 
+**v1.7.0_gg8-closeout milestone (shipped 2026-11-06, 26/26 requirements):**
+
+- ✓ Upstream's tail `83808df9` is merged as one mechanical commit behind the rollback tag `pre-v1.7.0_gg8`, with a per-path checklist and an unedited tail gate; the two upstream tests it breaks are fixed by two minimal test edits (UPS-01) — Phase 45
+- ✓ Upstream #857's record-context serialization failures are value-free on message, cause chain, stack trace, DLQ headers and logs at DEBUG and above, on the RowBinary and the JSON insert routes: every value-carrying Jackson chain is rebuilt with the links retry classification reads kept, pinned Docker-free and red against upstream's wrapper, with the gg3 pins unchanged (UPS-02) — Phase 45
+- ✓ Slash column names (#839) round-trip on ClickHouse `latest` × client V2 through DESCRIBE and insert, and `fromJsonRow` decodes only the `name` and keeps every other field as the server's literal JSON text, reconciled with the gg4 raw-identifier matching (NAME-01..NAME-07 unchanged) and pinned against upstream's decode-all (UPS-03, UPS-04) — Phase 45
+- ✓ slf4j-simple 2.0.20, spotless 8.10.4 and commons-lang3 3.21.0 are taken, the unedited tail gate reads `PASS` and `fork-anchors.txt` gains its rows (UPS-05) — Phase 45
+- ✓ A manual dependency and CVE check is recorded because Dependabot alerts are disabled: 27 shipped coordinates with their resolved and latest versions and the OSV.dev and GitHub advisories (no shipped coordinate has an open advisory), plus the test, plugin, action and image sections. The 16 test-scope advisories P1–P16 are named and no bump was approved, so no dependency moved (DEP-01, DEP-02) — Phase 45
+- ✓ A client V2 write-side stall ends at `clickhouseClientInsertTimeoutMs` as a retriable error on all three insert routes (a client-internal retry gets a fresh write deadline), and the three client V1 insert sites wait through a bounded `awaitInsertResponseV1`, each pinned red-first and Docker-free; non-insert requests are recorded with a measurement (TMO-03) — Phase 46
+- ✓ The progress-after-send escape of a client V2 `async=false` insert is re-measured against ClickHouse 26.10.3.7 and kept as a recorded limit with its numbers (TMO-02), and the help text of `clickhouseClientInsertTimeoutMs` says what it bounds, pinned by a Docker-free test that was red on the old text (TMO-01) — Phase 46
+- ✓ `ClickHouseSinkTask.stop()` stops the proxy task in a `finally` even when the delivery strategy's `stop()` throws, pinned red-first and Docker-free (LIF-01); the gg8 CHANGELOG claims only that the exception reaches the caller of `stop()` and lists `close(partitions)` in its Known Issues (LIF-02) — Phase 47
+- ✓ The missing retry budget is pinned through `ProxySinkTask.put` and `ChunkFlusher.putDirect` under both `errors.tolerance` values (22 writer-failure shapes, 500 consecutive redeliveries for each of the 16 retriable shapes, 108 cases) and recorded as a limit (RTY-01); FUT-05 is closed by the user's decision of 2026-11-05 with no validator, no budget and no removal setting, and the start-up WARN stays (RTY-02) — Phase 47
+- ✓ The four `src/main` advisory rows and the null assertion are each fixed in a commit with a test or closed with a written reason: the unused public `DeclaredNullability.ESCAPED_NEWLINE` moved into the test fixtures, and the null binding of an unreadable Enum describe is pinned on both clients (P37-01); every IN-05(b) item and every review Info has a fix with a commit pointer or a named disposition in a 57-row ledger (10 fixed, 47 closed), none left to the user (P37-02, P37-04) — Phase 48
+- ✓ An additive unit test reads every shipped allow-list and refuses a wildcard row with fewer than two literal path segments, and the published gg6-to-gg7 dry run reads 0 unallowed and 0 stale (P37-03) — Phase 48
+- ✓ The published gg6 note no longer carries a planning identifier and the gg1 note is corrected (DOC-01); FORK-DELTA evidence paths point at their `.planning/milestones/` locations, the test path names its package and item 20 names its ledger by a path that survives archiving (DOC-02) — Phase 48
+- ✓ `v1.7.0_gg8` is published: VERSION through `bump_version.py`, CHANGELOG, FORK-DELTA and 218 anchor rows (RLS-01), a 17-row exact allow-list with 0 unallowed and 0 stale (RLS-02), a note of 22 labelled rows reviewed in five fresh-context rounds (RLS-03), two equal green suites of 2,928 tests and `testUnit` green with Docker unreachable (RLS-04), the `--no-ff` merge `3f09b98d` with one green `tests.yaml` run and the tag and release created by the publish run (RLS-05), and the two `scratch/clt-07-*` branches deleted from `origin` after a separate confirmation (RLS-06) — Phase 49
+
 ### Active
 
 <!-- No milestone is active. Open `[ ]` items below are candidates for the next one. Struck-through items are history. -->
@@ -656,14 +710,23 @@ Local `main` is exactly upstream `v1.2.9` (`bec167d`). Upstream `v1.6.0` is `789
 
 **v1.7.0_gg4-hardening:** all 36 requirements shipped and moved to Validated (archive: `milestones/v1.7.0_gg4-hardening-REQUIREMENTS.md`). The ten follow-ups carried in are closed except the review advisories listed in the close note below.
 
-**v1.7.0_gg7-followup:** all 23 requirements shipped and moved to Validated (archive: `milestones/v1.7.0_gg7-followup-REQUIREMENTS.md`). The follow-ups carried in from `v1.7.0_gg6-maintenance` are closed, except the open items below:
+**v1.7.0_gg8-closeout:** all 26 requirements shipped and moved to Validated (archive: `milestones/v1.7.0_gg8-REQUIREMENTS.md`). Every follow-up carried in from `v1.7.0_gg7-followup` is closed except the open items below (the audit's `tech_debt`, see `milestones/v1.7.0_gg8-MILESTONE-AUDIT.md`). None is an unmet requirement; the behaviour limits the release publishes knowingly (accepted risk AR-46-01, the unbounded `RetriableException` redelivery, note rows T6 to T8) are recorded decisions, not open items:
 
-- [ ] The CHANGELOG Bug Fixes bullet says the task's `stop()` stops everything "even when one of them throws", but `ClickHouseSinkTask.stop()` calls the delivery strategy's `stop()` outside `try`/`finally` (the Known Issues bullet discloses it); the help text of `clickhouseClientInsertTimeoutMs` still says "maximum time" (`src/main`, needs the user's approval).
-- [ ] IN-03: a planning identifier in the published gg6 note (deferred; the published note is not edited without the user's authorization).
-- [ ] Phase 37 `src/main` advisory rows (four) and one null assertion, plus 28 IN-05(b) items (owner: the user; see the Phase 43 ledger under `milestones/v1.7.0_gg7-followup-phases/`).
-- [ ] FORK-DELTA cites evidence paths of Phases 25 and 35 that now live under `.planning/milestones/`, and one test path without its package; item 20's ledger path moved at this archive.
+- [ ] The shipped help text of `clickhouseClientInsertTimeoutMs` states the V2 progress-after-send limit without the `async=false` scope and says ClickHouse drops duplicates unconditionally; both clauses are carried from gg7, pinned by a test and flagged in note row T9 (a source change plus a new pin).
+- [ ] Backlog: `close(partitions)` has no `finally`, the `keepFirst` idiom in `stop()`, the first-put matrix through `putDirect`, the JSON route wrapping of non-Jackson `IOException`s.
+- [ ] Backlog candidates P1–P16 (test-scope advisories) and the Confluent `7.9.1-ccs` question, carried in `milestones/v1.7.0_gg8-phases/48-phase-37-dispositions-document-fixes/48-DISPOSITION-LEDGER.md`.
+- [ ] The local `sync/v1.7.0` holds the plan, review, evidence and close commits that are on no origin ref, and `3f09b98d` is not an ancestor of it; pushing needs a merge of `origin/custom_build` first (never a rebase) and the user's word. Until then FORK-DELTA lines 5 and 318 on `origin` still describe `v1.7.0_gg8` as unpublished (INT-9), the FORK-DELTA JSON-route row does not state which tree its 8-shape probe ran on, and five FORK-DELTA lines carry older planning identifiers (T-49-04, no new ones).
+- [ ] The two round-5 fixes of the gg8 document review (WR-20, WR-21, commit `315f5de1`) were never read by a fresh reviewer, and `integrationTest` was not re-run in this milestone (the user accepted both).
+- [ ] The `main` nightly integration run stays red by inheritance from upstream; the `custom_build` nightlies are skipped, not green. Not caused by this milestone.
+
+**v1.7.0_gg7-followup:** all 23 requirements shipped and moved to Validated (archive: `milestones/v1.7.0_gg7-followup-REQUIREMENTS.md`). The follow-ups carried in from `v1.7.0_gg6-maintenance` are closed. Items closed in `v1.7.0_gg8` are struck through below; the review-fix item stays open as history:
+
+- ✓ ~~The CHANGELOG Bug Fixes bullet says the task's `stop()` stops everything "even when one of them throws", but `ClickHouseSinkTask.stop()` calls the delivery strategy's `stop()` outside `try`/`finally` (the Known Issues bullet discloses it); the help text of `clickhouseClientInsertTimeoutMs` still says "maximum time" (`src/main`, needs the user's approval).~~ (closed in `v1.7.0_gg8`: `stop()` now reaches the proxy task's stop in a `finally` and the gg8 CHANGELOG states what it does (LIF-01, LIF-02), and the help text says what each client bounds (TMO-01); two clauses of the help text stay open in the gg8 items above)
+- ✓ ~~IN-03: a planning identifier in the published gg6 note (deferred; the published note is not edited without the user's authorization).~~ (closed in `v1.7.0_gg8`, DOC-01)
+- ✓ ~~Phase 37 `src/main` advisory rows (four) and one null assertion, plus 28 IN-05(b) items (owner: the user; see the Phase 43 ledger under `milestones/v1.7.0_gg7-followup-phases/`).~~ (closed in `v1.7.0_gg8`, P37-01, P37-02: each fixed or closed with a reason in the 57-row ledger)
+- ✓ ~~FORK-DELTA cites evidence paths of Phases 25 and 35 that now live under `.planning/milestones/`, and one test path without its package; item 20's ledger path moved at this archive.~~ (closed in `v1.7.0_gg8`, DOC-02)
 - [ ] The review fixes after rounds 4 and 5 of the gg7 documents were not read by a fresh reviewer (the user accepted this); only one integration class was re-run on the release tip.
-- [ ] The two `scratch/clt-07-*` branches are still on `origin` (the user's call).
+- ✓ ~~The two `scratch/clt-07-*` branches are still on `origin` (the user's call).~~ (closed in `v1.7.0_gg8`, RLS-06: deleted after a separate confirmation)
 
 **v1.7.0_gg6-maintenance:** 37 of 38 requirements shipped and moved to Validated (archive: `milestones/v1.7.0_gg6-maintenance-REQUIREMENTS.md`); BUF-06 stays outside this repository. Open items carried in:
 
@@ -815,7 +878,7 @@ None is an unmet requirement. 999.4 is the one item that can fail inserts for an
 **Milestone-close note (v1.7.0_gg4-hardening):** backlogs 999.4 and 999.5, the Jackson Map-key residual, the Enum-label NPE, the `jacocoForkReport` gap and the older notes' key rule are closed. These items are open, each with an owner and a re-open trigger in `milestones/v1.7.0_gg4-hardening-phases/29-release-publication/29-MILESTONE-CLOSE-RECORD.md`:
 - [ ] The 16 unfixed review findings from 25-REVIEW (WR-01..WR-03, IN-01..IN-04) and 26–28-REVIEW. Phase 29 was a release phase and edited no `src/`, test or build file to close them.
 - [ ] PUB-12 / SC3: the Phase 29 review ran four rounds (the roadmap allowed at most three) and round four found IN-09. The user authorised round four and accepted the deviation at 29-UAT. The IN-09 fix (CHANGELOG wording only) was never re-reviewed.
-- [ ] `confluent-archive-allowlist-29.txt` has no CI consumer. The entry-by-entry archive compare against gg3 is a manual release-time step; CI runs only `verifyConfluentArchive`.
+- ✓ ~~`confluent-archive-allowlist-29.txt` has no CI consumer. The entry-by-entry archive compare against gg3 is a manual release-time step; CI runs only `verifyConfluentArchive`.~~ (closed in `v1.7.0_gg6`, CIH-04: `release.yaml` and `pre-release.yaml` run the archive compare)
 - [ ] No single test drives a size-named Tuple element whose name also contains an escape character.
 - [ ] `docs/FORK-DELTA.md:224` still reads, as history, that gg3 shipped items 10 and 11 as open. Line 226 states they are closed.
 
@@ -825,8 +888,8 @@ None is an unmet requirement and none loses data. The two discovery defects that
 
 - [ ] Phase 30 review advisories: WR-01 (the two release workflows share the `release-publish` concurrency group, so a third dispatch can cancel a queued real publish), WR-02 (the pin guard tests only `uses:` lines), WR-03 (the `dependabot.yml` comment overstates the guard) and IN-01..IN-04, including about 180 duplicated lines between `release.yaml` and `pre-release.yaml`.
 - [ ] Phase 31 review advisories: WR-01 (`failed_tests_summary.py` prints "No failed tests." when every report is unreadable), WR-02 (Markdown escaping misses `<`, `&`, `[`, `*`, `\`), WR-03 (the byte guard can fail on autocrlf Windows clones) and IN-01..IN-03.
-- [ ] `increment-version.yml` writes `vnull` for `_ggN` versions (CHANGELOG Known Issues).
-- [ ] The real publish path was never exercised for gg5: no GitHub release exists, only tags. Both dry runs were green.
+- ✓ ~~`increment-version.yml` writes `vnull` for `_ggN` versions (CHANGELOG Known Issues).~~ (closed in `v1.7.0_gg6`, CIH-01..CIH-03)
+- ✓ ~~The real publish path was never exercised for gg5: no GitHub release exists, only tags. Both dry runs were green.~~ (closed in `v1.7.0_gg6`: the publish run created the tag and the release for the first time; repeated in `v1.7.0_gg7` and `v1.7.0_gg8`)
 - [ ] `NIGHTLY_ENABLED` ordering rests on the operator's report, because the REST API cannot read repository variables.
 
 None is an unmet requirement and none touches connector code.
@@ -1038,6 +1101,15 @@ None is an unmet requirement and none touches connector code.
 | Phase 44: reopening the documents for the T6 measurement voided the approval bundle and forced a full re-gate | The Freeze rule: any non-`.planning` change after the frozen documents re-runs the review, the gates and the bundle | ✓ Good (about 2.5 hours; the claim is now measured) |
 | Phase 44: the orchestrator ran U1 to U5 on the user's direct words, including U4 (the publish dispatch) on an explicit override of the runbook rule | The user asked for it ("делай сам по документу", "dispatch the publish run") | ✓ Recorded deviation |
 | Phase 44: keep the CHANGELOG heading date `2026-11-02` although the merge and publish ran on 2026-11-03 | User choice at the date gate; a date fix would have needed a new review and gates | ✓ Recorded deviation |
+| Phase 45: upstream's tail `83808df9` is merged mechanically behind the local rollback tag `pre-v1.7.0_gg8`, and #857's record context is kept only where it carries no record value (the fork's value-free policy wins; every value-carrying Jackson chain is rebuilt on both insert routes with the links retry classification reads kept) | The user's plan-check answers extended the repair twice (all Jackson chains, then the JSON route); a bare merge would have let upstream's wrapper put record text into messages and DLQ headers | ✓ Good (Docker-free pins red against upstream's wrapper; the gg3 pins pass unchanged; FORK-DELTA records every difference) |
+| Phase 45: no dependency moves from the manual CVE check; the 16 test-scope advisories (P1–P16) are named and declined | Alerts are disabled, so the check is manual; AGENTS.md forbids dependency moves without the user's approval, and no shipped coordinate has an open advisory | ✓ Recorded (DEP-02 vacuous: none approved) |
+| Phase 46: a progressing client V2 insert is not given a whole-insert watchdog; the limit is recorded with its measured numbers, and a retry after the bound can duplicate rows with `exactlyOnce=false` (accepted risk AR-46-01) | A socket read-inactivity timeout resets on each progress header; the user chose to record the limit rather than add a watchdog | ✓ Recorded limit (FORK-DELTA item 14, note rows T6 to T8); the help-text clauses that lag it are carried (Active) |
+| Phase 47: a `RetriableException` from `put` is redelivered without bound and bypasses `errors.tolerance` and the DLQ, recorded as a limit; FUT-05 is closed with no validator, no budget and no removal setting | The user's decision of 2026-11-05 (RTY-01, RTY-02): record the limit with measured facts only (Connect never bounds a `RetriableException` from `put`, the DLQ stays empty, the task stays RUNNING); add no config key and no validator; the start-up WARN and its pins stay | ✓ Recorded decision (FORK-DELTA items 17 and 24, note rows S3 and S4) |
+| Phase 48: the Phase 37 leftovers each end fixed in a commit or closed with a written reason in one ledger; the only production change is moving the unused public `ESCAPED_NEWLINE` into the test fixtures | Rows left "owner: user" had been carried since the gg6 Phase 37 ledger and through gg7; a fix commit or a written reason with a re-open trigger can be audited | ✓ Good (57 rows: 10 fixed, 47 closed; a script checks every pointer) |
+| Phase 49: the rollback tag `pre-v1.7.0_gg8` names `94834763` and a tree-neutral merge of `94834763` into the sync branch makes the allow-list baseline resolve to `v1.7.0_gg7` | The allow-list compare takes its baseline from the previous release tag, and the release tag must be an ancestor of the release branch | ✓ Good (dry run and publish run both read 0 unallowed, 0 stale) |
+| Phase 49: the gg8 allow-list has 17 exact rows and no wildcard, and a wildcard row must have two literal path segments (a unit test reads every shipped list) | UF-37-3 flagged broad glob rows as loading far more than they name; the row count planned as 12 was corrected to 14 and then 17 by measuring the final tree (E-14, E-15, E-11) | ✓ Good (proven in both polarities) |
+| Phase 49: the document review ran five rounds against a cap of three (the user extended it twice and declined a sixth), so the two round-5 fixes (WR-20, WR-21) were never read by a fresh reviewer | Each round's fixes introduced a new overclaim; the user accepted the end state rather than a sixth round | ✓ Recorded deviation |
+| Phase 49: the orchestrator ran every origin write (U1 to U6) on the user's direct word, one step per word | The user asked for it after the handoff files were presented; the gates (green dry run, one green `tests.yaml`, tag-absent check) were unchanged | ✓ Release published 2026-11-06 (E-21, E-23 to E-30) |
 
 ## Evolution
 
@@ -1057,4 +1129,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-04 after starting milestone v1.7.0_gg8-closeout*
+*Last updated: 2026-11-07 after starting milestone v1.7.0_gg9*

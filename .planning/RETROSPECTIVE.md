@@ -494,6 +494,64 @@
 2. **Put the date and the executor of the publication into the plan,** so neither costs a deviation record.
 3. **Take evidence times from a clock command,** never from the writer's estimate.
 
+---
+
+## Milestone: v1.7.0_gg8-closeout — Gap Closure, Upstream Tail & Release
+
+**Shipped:** 2026-11-06 (closed the same day)
+**Phases:** 5 | **Plans:** 25 | **Tasks:** 50 | **Commits:** 302 since `v1.7.0_gg7` (`94834763`) | **Timeline:** 3 days (2026-11-04 → 2026-11-06)
+
+### What Was Built
+
+- **Upstream's tail `83808df9`** landed as one mechanical merge behind the rollback tag `pre-v1.7.0_gg8`; #857's record-context serialization failures were kept value-free on the RowBinary and the JSON routes, and the slash-column and `fromJsonRow` changes were reconciled with the fork's raw-identifier matching.
+- **Bounded insert phases:** a client V2 body-write stall ends at `clickhouseClientInsertTimeoutMs` as a retriable error, the client V1 insert sites wait through a bounded `awaitInsertResponseV1`, and the limits that remain were measured against a real server and recorded.
+- **`ClickHouseSinkTask.stop()`** reaches the proxy task's stop in a `finally`; the unbounded redelivery of a `RetriableException` from `put` is pinned (108 Docker-free cases) and recorded as a limit, and FUT-05 was closed with no validator.
+- **The Phase 37 leftovers** each ended fixed or closed with a reason in a 57-row ledger (10 fixed, 47 closed), and the gg6 and gg1 notes lost their planning identifiers.
+- **`v1.7.0_gg8` was published (`3f09b98d`)** after a 22-row note reviewed in five fresh-context rounds, a 17-row exact allow-list, two equal green suites of 2,928 tests and a green dry run; the publish run created the tag and the release, and the two `scratch/clt-07-*` branches were deleted from `origin`.
+
+### What Worked
+
+- **Docker-free pins seen red against upstream's own code.** The value-free repair of #857 was pinned by cases that fail on upstream's wrapper, so the fork's policy could not be merged away silently.
+- **A mechanical merge first, repairs after.** The tail landed as one commit with a per-path checklist and an unedited tail gate; the two upstream tests it broke needed two minimal test edits.
+- **One ledger with a checking script.** Every row carries a fix commit or a written reason and a re-open trigger, and `48-ledger-check.py` resolves all 14 commit pointers, so "owner: user" rows stopped carrying over.
+- **A superseding entry instead of an edit.** The failed first allow-list measurement (E-14) stayed committed and a later entry (E-15) corrected it.
+- **Re-measuring a limit on a real server** (Phase 46) rather than shipping it as derived, as in gg7.
+- **One user word per origin step, with read-back,** kept the irreversible tail auditable (E-21, E-23 to E-30).
+
+### What Was Inefficient
+
+- **The allow-list row count was assumed, not measured:** the plan said 12 exact rows, the final tree needed 14 and then 17, and the plan's expected count and the roadmap wording had to be corrected.
+- **Plan checks asked the user for decisions the plan could have defaulted.** Phase 48's plan check came back with U-12 (how to read criterion 3), which only confirmed what default D-1 already did, and Phase 45 went through three plan-check iterations that each ended in a user answer widening the scope.
+- **The document review needed five rounds against a cap of three.** Rounds found 15, 6, 5, 4 and 2 findings (32 in all), because each round of fixes introduced a new overclaim; the reviewers' proposed fix text was wrong or too strong in eleven cases and executors had to correct it. The last two fixes (WR-20, WR-21) were never read by a fresh reviewer.
+- **The user was asked at the review-round cap three times** (two extensions and a declined sixth round), each a decision the plan had not scheduled.
+- **A frozen evidence helper rejected a recorded `fail`,** so the corrected measurement needed a superseding entry (E-15 over E-14) rather than a fix of the first one.
+- **The hygiene scan flags one ordinary English word (the verb in "to hold up")**, so documents had to be reworded around it.
+- **Two overlapping Gradle/Testcontainers jobs broke the first full suite of Phase 48 plan 03:** the suite ran beside the tail gate and ended with eight `initializationError` testcases (`Could not connect to Ryuk`); it passed when re-run alone.
+- **The configured haiku integration checker was too shallow** and was replaced by a sonnet checker for the audit; its read-only checks found the one real miss.
+- **Published wording about the publication went stale at the moment of publication again:** FORK-DELTA lines 5 and 318 still call `v1.7.0_gg8` unpublished in the published tree (INT-9), the same class as the gg6 future-tense lines.
+
+### Patterns Established
+
+- **A recorded failing measurement is superseded, never edited:** the new entry names the one it replaces (`supersedes_entry`), and the plan counts are corrected from it.
+- **Allow-lists are exact rows with a rule enforced by a unit test over every shipped list** (a wildcard row needs two literal path segments), and the list is generated last from the final tree.
+- **The release tag is made an ancestor of the release branch by a tree-neutral merge** of the published tip, so the archive compare resolves its baseline from the previous tag.
+- **The disposition ledger with a checking script** is the place a carried review row ends, as a fix or a closed reason with a trigger.
+
+### Key Lessons
+
+1. **Never write a count that comes from a generated artifact into a plan as a fact.** Write "to be measured on the final tree" and let the generated list set the number (12 became 14, then 17).
+2. **Treat a reviewer's fix text as a hypothesis and a fix round as a new change to review.** Check each proposed text against the code before applying it (eleven of 32 needed correction), and write the narrowest statement that is true; expect the next round to find what the fixes added.
+3. **Put the default into the plan when the answer follows from a rule already in it,** and ask the user only for choices that change scope or risk.
+4. **Run one Testcontainers-using Gradle job at a time.** A gate and a suite that overlap fail on Ryuk, and the failure reads as a test problem.
+5. **Word documents about the publication state so they stay true after the merge,** or flip them in the merge commit; the state "not yet published" is false the moment the release exists.
+6. **Pick the integration checker's model for the depth of the checks,** and verify every gap it reports against the files.
+
+### Cost Observations
+
+- Model mix: not measured. The only model fact in the record is that the integration checker ran on sonnet in place of the configured haiku; no per-model token counts are kept in this repository.
+- Sessions: not measured.
+- Notable: the gated full suite grew from 2,675 tests at the Phase 45 gate to 2,928 at the release (2,689, 2,784, 2,898 and 2,923 at the baselines in between), and each gated phase ran its own full suite on ClickHouse `latest` 26.10.3.7 × client V2.
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -509,6 +567,7 @@
 | v1.7.0_gg5-ci | 3 | 16 | First CI-only milestone, with no connector code change. Guards seen red before the files they protect, a measured full integration run before the nightly design, and a manual-dispatch gate that had to move to the release phase. |
 | v1.7.0_gg6-maintenance | 6 | 23 | Dependency sweep, tail merge, one fork-only offset fix and the client 0.11.0 jump in one milestone. Pins on the old client first, a revertable bump, a runner dry run before the publish, and a publish run that created the tag and release for the first time. |
 | v1.7.0_gg7-followup | 6 | 22 | Follow-up debt in production code with red-first pins (a counting seam, a latch-held stall server), one isolated revert unit per `src/main` edit, a measured claim re-opened late, and a publication run on the user's words with a per-step origin re-check. |
+| v1.7.0_gg8-closeout | 5 | 25 | Gap closure on top of an upstream tail merged mechanically and repaired value-free, bounded insert phases measured against a real server, a 57-row disposition ledger with a checking script, and a release whose document review ran five rounds against a cap of three. |
 
 ### Cumulative Quality
 
@@ -523,11 +582,13 @@
 | v1.7.0_gg5-ci | 1865 → 1961 | 0 | Integration harness Java 11 worker (54 of 54 connector tests failing), `pre-release.yaml` Gradle `7.4.2`, archived release actions; no connector code change | 13 review advisories open in Phases 30 and 31 (6 WR, 7 IN) |
 | v1.7.0_gg6-maintenance | 1961 → 2270 | 0 | Buffered offsets under topic-renaming SMTs committed for the wrong partitions, `vnull` version bump, the first-start reread documented in the rollout note, 7 files in `src/main` | 11 open follow-ups carried |
 | v1.7.0_gg7-followup | 1672 → 1826 (testUnit); 2270 → 2425 (full suite) | 0 | F-1 helper clients never closed, F-2 no insert timeout with `async=false`, OI-35-1 offsets under the original topic, wrapped `RetriableException` classification, F-3 cross-connector Datagen count | 6 carried (see the audit) |
+| v1.7.0_gg8-closeout | 1826 → 2325 (testUnit); 2425 → 2928 (full suite) | 0 | `ClickHouseSinkTask.stop()` skipped the proxy task's stop when the strategy threw, a client V2 body-write stall and client V1 insert waits unbounded, upstream #857's record-bearing serialization errors made value-free, the unused public `ESCAPED_NEWLINE` removed from the jar | 6 open items carried (see the audit) |
 
 ### Top Lessons (Verified Across Milestones)
 
-1. **Verification goes stale in sequential phases.** Six of seven milestones closed as `override_closeout` because later phases edited files that earlier verifications covered. That held even when the milestone audit passed. Re-verify at close, or plan for the override.
+1. **Verification goes stale in sequential phases.** Nine of ten milestones closed as `override_closeout` because later phases edited files that earlier verifications covered. That held even when the milestone audit passed. Re-verify at close, or plan for the override.
 2. **Blocking-human checkpoints on irreversible or production-affecting calls pay off.** They fired at least twice in every milestone and were right each time. Examples: R-01 pinned rather than fixed, KEEP over DROP, and every one-way publication.
 3. **Check the environment and the gate before trusting a result.** In v1.2.9_gg4-tests a red baseline turned out to be an environment artifact (`TESTCONTAINERS_HOST_OVERRIDE`). In v1.6.0_gg1-sync a green run turned out to be against the wrong server (`CLICKHOUSE_VERSION_DEFAULT`).
 4. **Reuse compounds.** Each milestone's tools made the next one cheaper: the suite (v1.2.9) gated the first sync, and the first sync's invariant script and checklist made the second take 4 days. Keep those tools current at every close.
 5. **Operator-facing claims need live evidence.** In v1.7.0_gg1-sync review caught a destructive `TRUNCATE` instruction, and in v1.7.0_gg2-hardening a live test overturned the gg1 note's deduplication claim. Review rollout docs before the publish gate, and back every behavioural claim with a test. In v1.7.0_gg3-hardening an executor's inline pre-gate review missed five warnings that an independent reviewer found after publication, so the independent review must be orchestrator-spawned and must come before the gate.
+6. **Independent review of release documents does not converge inside its planned cap.** The gg6 note took twelve rounds, the gg7 and gg8 notes five each against a cap of three, and in gg8 the reviewers' own fix text was wrong or too strong in eleven of 32 findings. Plan the cap as a decision with a severity rule, and have every proposed text checked against the code.

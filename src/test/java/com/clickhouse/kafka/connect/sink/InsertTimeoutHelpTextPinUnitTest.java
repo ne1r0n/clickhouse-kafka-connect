@@ -77,8 +77,8 @@ class InsertTimeoutHelpTextPinUnitTest {
                             "E-05 progress cases, E-10, E-11"),
                     new Phrase(
                             "H5",
-                            "On client V2, an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end",
-                            "E-05 progressStreamingV2InsertRunsPastTheBoundOnceTheBodyIsSent; E-10 v2_progress_escape_ms_fixed"),
+                            "On client V2 with async=false (the default), an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end",
+                            "E-05 progressStreamingV2InsertRunsPastTheBoundOnceTheBodyIsSent; E-10 v2_progress_escape_ms_fixed; ClickHouseWriter.awaitInsertResponse javadoc: async=false is the client default"),
                     new Phrase(
                             "H6",
                             "Requests that are not inserts (DESCRIBE, table refresh, version query, ping, ALTER, Keeper state reads and writes) have no connector limit",
@@ -102,7 +102,19 @@ class InsertTimeoutHelpTextPinUnitTest {
                     new Phrase(
                             "H11",
                             "a timed-out insert may still be committed by the server, in part or in full",
-                            "E-10 rows after the timed-out inserts"));
+                            "E-10 rows after the timed-out inserts"),
+                    new Phrase(
+                            "H18",
+                            "the retry reuses insert_deduplication_token (no token is sent with exactlyOnce=false and ignorePartitionsWhenBatching=true), and ClickHouse drops the retried batch only when the target table keeps a deduplication log",
+                            "QueryIdentifier.getDeduplicationToken is null only for the two-argument constructor, which Processing.doLogic uses only when exactlyOnce=false and ignorePartitionsWhenBatching=true; DedupTokenRetryLiveTest sameTokenAndDifferentTokenInserts (D-13) and the redelivered-range cases (D-14), redeliveredRangeOnReplicatedTableIsDroppedWithoutExactlyOnce among them; ClickHouse guide deduplicating-inserts-on-retries"),
+                    new Phrase(
+                            "H19",
+                            "a ReplicatedMergeTree table within replicated_deduplication_window and replicated_deduplication_window_seconds, or a MergeTree table with non_replicated_deduplication_window above 0",
+                            "DedupTokenRetryLiveTest REPLICATED and NON_REPLICATED_WINDOW (window 100) dropped the same-token retry; the two window setting names are documented in the ClickHouse guide"),
+                    new Phrase(
+                            "H20",
+                            "a MergeTree table without a window stores the retried batch a second time",
+                            "DedupTokenRetryLiveTest PLAIN and redeliveredRangeOnPlainTableIsStoredTwice: non_replicated_deduplication_window=0 stored every insert"));
 
     private static final List<String> KEPT_PHRASES =
             List.of(
@@ -117,7 +129,9 @@ class InsertTimeoutHelpTextPinUnitTest {
                     "Maximum time in milliseconds the connector gives one ClickHouse insert",
                     "including a stalled body write",
                     "and ping at the timeout setting",
-                    "the connector adds no limit of its own on either client");
+                    "the connector adds no limit of its own on either client",
+                    "On client V2, an insert whose batch has been sent and whose server keeps sending progress headers runs to its natural end",
+                    "and ClickHouse drops duplicates");
     private static final String DISPLAY_NAME = "ClickHouse client insert timeout in ms.";
     private static final long DEFAULT_MS = 240000L;
 

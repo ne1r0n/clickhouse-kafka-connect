@@ -34,6 +34,10 @@ import org.junit.jupiter.params.provider.EnumSource;
  * strategy's {@code stop()} throws. The task's private {@code proxySinkTask} and {@code deliveryStrategy}
  * fields are set by reflection, and the package-private {@link DeliveryStrategy} is implemented by a stub,
  * so the class needs no mocking library, no new production constructor and no Docker.
+ *
+ * <p>The class also pins {@link ClickHouseSinkTask#close(Collection)}: the delivery strategy's {@code close}
+ * runs even when the proxy task's partition removal throws, and that exception reaches the caller. The case
+ * where both steps throw is deliberately not pinned.
  */
 class ClickHouseSinkTaskStopUnitTest {
 
@@ -71,6 +75,24 @@ class ClickHouseSinkTaskStopUnitTest {
     private static final String NOTHING_INSERTED_BEFORE_STOP = "buffering must not insert before stop";
     private static final String BUFFER_DISCARDED = "stop must discard the buffered records";
     private static final String STOP_DOES_NOT_FLUSH = "stop must discard the buffered records, not insert them";
+
+    private static final String REMOVAL_FAILURE = "scripted partition removal failure";
+    private static final String STRATEGY_CLOSE_FAILURE = "scripted strategy close failure";
+    private static final String REMOVAL_FAILS_CONNECTOR = "task-close-removal-fails";
+    private static final String CLOSE_SHIPPED_CONNECTOR = "task-close-shipped";
+    private static final String CLOSE_ORDER_CONNECTOR = "task-close-order";
+    private static final String STRATEGY_CLOSE_FAILS_CONNECTOR = "task-close-strategy-fails";
+
+    private static final String REMOVAL_FAILURE_REACHES_CALLER = "the partition removal's own failure must reach the caller";
+    private static final String STRATEGY_CLOSED_ONCE = "the delivery strategy must have been closed once";
+    private static final String SAME_PARTITIONS_CLOSED = "the strategy must be closed with the partitions the task was given";
+    private static final String REMOVAL_RAN_ONCE = "the partition removal must have run once";
+    private static final String REMOVAL_RUNS_FIRST = "the partition removal must run before the strategy close";
+    private static final String BUFFERED_BEFORE_CLOSE = "the records must be buffered before close";
+    private static final String NOTHING_INSERTED_BEFORE_CLOSE = "buffering must not insert before close";
+    private static final String CLOSE_DROPS_BUFFERED = "close must drop the records buffered for the closed partition";
+    private static final String CLOSE_DOES_NOT_FLUSH = "close must drop the buffered records, not insert them";
+    private static final String STRATEGY_CLOSE_FAILURE_REACHES_CALLER = "the strategy close's own failure must reach the caller";
 
     private enum Shipped {
         DIRECT,
@@ -123,13 +145,62 @@ class ClickHouseSinkTaskStopUnitTest {
         }
     }
 
+    /**
+     * A strategy whose {@code close(partitions)} records its calls and the partitions it was given, and how many
+     * partition removals had happened by then; it throws {@code closeFailure} when that field is set.
+     */
+    private static final class CountingCloseStrategy implements DeliveryStrategy {
+
+        private final IntSupplier removals;
+        private IllegalStateException closeFailure;
+        private int closeCalls = 0;
+        private int removalsSeen = -1;
+        private Collection<TopicPartition> closedPartitions;
+
+        CountingCloseStrategy(IntSupplier removals) {
+            this.removals = removals;
+        }
+
+        @Override
+        public void put(Collection<SinkRecord> records) {}
+
+        @Override
+        public Map<TopicPartition, OffsetAndMetadata> preCommit(Map<TopicPartition, OffsetAndMetadata> currentOffsets) {
+            return currentOffsets;
+        }
+
+        @Override
+        public void close(Collection<TopicPartition> partitions) {
+            closeCalls++;
+            closedPartitions = partitions;
+            removalsSeen = removals.getAsInt();
+            if (closeFailure != null) {
+                throw closeFailure;
+            }
+        }
+
+        @Override
+        public void stop() {}
+    }
+
     private static final class CountingStateProvider extends InMemoryState {
 
         private int closeCalls = 0;
+        private int removeCalls = 0;
+        private RuntimeException removeFailure;
 
         @Override
         public void close() {
             closeCalls++;
+        }
+
+        @Override
+        public void onPartitionRemoved(Collection<TopicPartition> removedPartitions) {
+            removeCalls++;
+            if (removeFailure != null) {
+                throw removeFailure;
+            }
+            super.onPartitionRemoved(removedPartitions);
         }
     }
 
@@ -271,5 +342,77 @@ class ClickHouseSinkTaskStopUnitTest {
             assertEquals(0, bufferedRecords(shipped, strategy), BUFFER_DISCARDED);
             assertEquals(0L, harness.writer.recordsInserted(), STOP_DOES_NOT_FLUSH);
         }
+    }
+
+    @Test
+    void proxyRemovalFailureStillClosesTheDeliveryStrategy() {
+        List<TopicPartition> partitions = List.of(new TopicPartition(TOPIC, PARTITION));
+        try (Harness harness = new Harness(REMOVAL_FAILS_CONNECTOR)) {
+            IllegalStateException failure = new IllegalStateException(REMOVAL_FAILURE);
+            harness.provider.removeFailure = failure;
+            CountingCloseStrategy strategy = new CountingCloseStrategy(() -> harness.provider.removeCalls);
+            harness.useStrategy(strategy);
+            RuntimeException thrown = assertThrows(RuntimeException.class, () -> harness.task.close(partitions));
+            assertSame(failure, thrown, REMOVAL_FAILURE_REACHES_CALLER);
+            assertEquals(ONE_CALL, harness.provider.removeCalls, REMOVAL_RAN_ONCE);
+            assertEquals(ONE_CALL, strategy.closeCalls, STRATEGY_CLOSED_ONCE);
+            assertSame(partitions, strategy.closedPartitions, SAME_PARTITIONS_CLOSED);
+        }
+    }
+
+    @ParameterizedTest(name = SHIPPED_STRATEGY_NAME)
+    @EnumSource(Shipped.class)
+    void proxyRemovalFailureStillDropsTheBufferedRecordsOfEachShippedStrategy(Shipped shipped) {
+        List<TopicPartition> partitions = List.of(new TopicPartition(TOPIC, PARTITION));
+        try (Harness harness = new Harness(CLOSE_SHIPPED_CONNECTOR + "-" + shipped)) {
+            DeliveryStrategy strategy = shippedStrategy(shipped, harness);
+            harness.useStrategy(strategy);
+            if (shipped != Shipped.DIRECT) {
+                strategy.put(SchemalessTestData.createPrimitiveTypes(TOPIC, PARTITION, BUFFERED_RECORDS));
+                assertEquals(BUFFERED_RECORDS, bufferedRecords(shipped, strategy), BUFFERED_BEFORE_CLOSE);
+                assertEquals(0L, harness.writer.recordsInserted(), NOTHING_INSERTED_BEFORE_CLOSE);
+            }
+            IllegalStateException failure = new IllegalStateException(REMOVAL_FAILURE);
+            harness.provider.removeFailure = failure;
+            RuntimeException thrown = assertThrows(RuntimeException.class, () -> harness.task.close(partitions));
+            assertSame(failure, thrown, REMOVAL_FAILURE_REACHES_CALLER);
+            assertEquals(0, bufferedRecords(shipped, strategy), CLOSE_DROPS_BUFFERED);
+            assertEquals(0L, harness.writer.recordsInserted(), CLOSE_DOES_NOT_FLUSH);
+        }
+    }
+
+    @Test
+    void closeRunsThePartitionRemovalBeforeTheStrategyClose() {
+        List<TopicPartition> partitions = List.of(new TopicPartition(TOPIC, PARTITION));
+        try (Harness harness = new Harness(CLOSE_ORDER_CONNECTOR)) {
+            CountingCloseStrategy strategy = new CountingCloseStrategy(() -> harness.provider.removeCalls);
+            harness.useStrategy(strategy);
+            assertDoesNotThrow(() -> harness.task.close(partitions));
+            assertEquals(ONE_CALL, harness.provider.removeCalls, REMOVAL_RAN_ONCE);
+            assertEquals(ONE_CALL, strategy.closeCalls, STRATEGY_CLOSED_ONCE);
+            assertEquals(ONE_CALL, strategy.removalsSeen, REMOVAL_RUNS_FIRST);
+            assertSame(partitions, strategy.closedPartitions, SAME_PARTITIONS_CLOSED);
+        }
+    }
+
+    @Test
+    void strategyCloseFailureReachesTheCallerAfterThePartitionRemoval() {
+        List<TopicPartition> partitions = List.of(new TopicPartition(TOPIC, PARTITION));
+        try (Harness harness = new Harness(STRATEGY_CLOSE_FAILS_CONNECTOR)) {
+            CountingCloseStrategy strategy = new CountingCloseStrategy(() -> harness.provider.removeCalls);
+            strategy.closeFailure = new IllegalStateException(STRATEGY_CLOSE_FAILURE);
+            harness.useStrategy(strategy);
+            RuntimeException thrown = assertThrows(RuntimeException.class, () -> harness.task.close(partitions));
+            assertSame(strategy.closeFailure, thrown, STRATEGY_CLOSE_FAILURE_REACHES_CALLER);
+            assertEquals(ONE_CALL, harness.provider.removeCalls, REMOVAL_RAN_ONCE);
+            assertEquals(ONE_CALL, strategy.closeCalls, STRATEGY_CLOSED_ONCE);
+        }
+    }
+
+    @Test
+    void closeWithoutAStartedTaskDoesNotThrow() {
+        List<TopicPartition> partitions = List.of(new TopicPartition(TOPIC, PARTITION));
+        ClickHouseSinkTask task = new ClickHouseSinkTask();
+        assertDoesNotThrow(() -> task.close(partitions));
     }
 }

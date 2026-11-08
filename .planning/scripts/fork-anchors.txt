@@ -38,7 +38,7 @@ src/main/java/com/clickhouse/kafka/connect/sink/state/provider/KeeperStateProvid
 src/main/java/com/clickhouse/kafka/connect/sink/state/provider/KeeperStateProvider.java	.setCompressionMethod(csc.isSetCompressionMethod())	1	CMP-01
 src/main/resources/META-INF/services/org.apache.kafka.connect.transforms.Transformation	com.clickhouse.kafka.connect.transforms	7	SUITE-02
 .github/workflows/tests.yaml	timeout-minutes: 45	1	CI-05
-VERSION	v1.7.0_gg8	1	BLD-07
+VERSION	v1.7.0_gg9	1	BLD-07
 build.gradle.kts	windows-1252	2	BLD-05
 gradle/libs.versions.toml	slf4j-reload4j = { module = "org.slf4j:slf4j-reload4j", version.ref = "slf4j" }	1	BLD-08
 build.gradle.kts	implementation(libs.slf4j.reload4j)	1	BLD-08
@@ -258,5 +258,15 @@ src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	wait f
 src/main/java/com/clickhouse/kafka/connect/sink/db/ClickHouseWriter.java	deadline.rearm();	1	TMO-03
 src/main/java/com/clickhouse/kafka/connect/sink/db/ClickHouseWriter.java	deadlineAwareWriter(	4	TMO-03
 # Phase 47 (v1.7.0_gg8): ClickHouseSinkTask.stop() runs the proxy task's stop in a finally after the delivery strategy's stop() (LIF-01); rows land in the commit that changes the code
-src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	} finally {	1	LIF-01
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	} finally {	2	LIF-01
 src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	this.proxySinkTask.stop();	1	LIF-01
+# Quick task 261107-2v4 (upstream #870): MySQL _version from binlog file sequence and pos in DebeziumRecordConvertor
+src/main/java/com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor.java	extractMySqlBinlogVersion	2	UP-870
+src/main/java/com/clickhouse/kafka/connect/sink/data/convert/DebeziumRecordConvertor.java	private static final int  BINLOG_POS_BITS      = 40;	1	UP-870
+# Phase 50 (v1.7.0_gg9): the clickhouseClientInsertTimeoutMs help text scopes the client V2 progress limit to async=false (TMO-01) and names the condition under which ClickHouse drops a retried batch (TMO-02); the 0 row pins that the unconditional duplicate wording stays gone; rows land in the commit that changes the text
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	On client V2 with async=false (the default), an insert whose batch has been sent	1	TMO-01
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	ClickHouse drops the retried batch only when the target table keeps a deduplication log	1	TMO-02
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkConfig.java	and ClickHouse drops duplicates	0	TMO-02
+# Phase 50 (v1.7.0_gg9): ClickHouseSinkTask.close(partitions) runs the delivery strategy's close in a finally after the proxy task's partition removal (LIF-01); the finally row above moves 1 -> 2 (stop() and close()); rows land in the commit that changes the code
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	proxySinkTask.onPartitionRemoved(partitions);	1	LIF-01
+src/main/java/com/clickhouse/kafka/connect/sink/ClickHouseSinkTask.java	deliveryStrategy.close(partitions);	1	LIF-01

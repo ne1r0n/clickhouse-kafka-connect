@@ -1,0 +1,42 @@
+Merge sync/v1.7.0: release v1.7.0_gg9
+
+VERSION v1.7.0_gg9. The connector source changes: three src/main files
+differ from v1.7.0_gg8 (ClickHouseSinkConfig, ClickHouseSinkTask and
+DebeziumRecordConvertor). No operator note exists for this release.
+CHANGELOG.md carries the 1.7.0_gg9 section and docs/FORK-DELTA.md is
+refreshed.
+
+Shipped changes:
+- With debeziumCDCEnabled=true and a MySQL source, _version is now the
+  binlog file sequence shifted left by 40 bits, or source.pos, whenever
+  source.file is a schema field whose numeric suffix parses, the file
+  sequence is below 2^24 and the position is below 2^40 (upstream issue
+  870). _version keeps growing across binlog file rotations and from
+  snapshot events to streamed events. The PostgreSQL lsn rule still
+  comes first, and any other source.file falls back to the previous
+  rules unchanged. Rollback consequence, as the CHANGELOG states it:
+  after deploy, new MySQL _version values for a binlog file sequence of
+  at least 1 are at least 2^40, so after a rollback of the jar later
+  events lose to rows written with a _version at or above 2^40.
+- ClickHouseSinkTask.close(partitions) runs the delivery strategy's
+  close in a finally, so a partition removal in the proxy task that
+  throws no longer skips it; the removal's exception still reaches the
+  caller.
+- The help text of clickhouseClientInsertTimeoutMs is corrected: only
+  the text changes, the type, default and validator of the setting are
+  unchanged.
+
+This merge also publishes the project's planning notes recorded since
+3f09b98d, including the tree-neutral merge of 3f09b98d into
+sync/v1.7.0.
+
+The tag v1.7.0_gg9 and the GitHub release are created by the release
+workflow run that follows the green tests.yaml run on this commit; only
+the rollback tag pre-v1.7.0_gg9 is pushed by hand.
+
+Rollback: restore the tree of tag pre-v1.7.0_gg9 (commit 3f09b98d) with
+git read-tree -u --reset plus one commit, and redeploy the v1.7.0_gg8
+release asset. MySQL rows written with a _version at or above 2^40
+outrank later events of the rolled-back jar, as the CHANGELOG says.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

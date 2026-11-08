@@ -1,3 +1,44 @@
+# 1.7.0_gg9, 2026-11-08
+
+This fork release is built on the same upstream base as `1.7.0_gg8` (upstream `1.7.0` plus its untagged tail up to
+`83808df9`). It lists the fork's own changes since `v1.7.0_gg8`: a monotonic `_version` for MySQL sources with
+`debeziumCDCEnabled=true` (upstream issue #870), the `close(partitions)` fix and a corrected help text for
+`clickhouseClientInsertTimeoutMs`. See [docs/FORK-DELTA.md](docs/FORK-DELTA.md) for everything the fork patches on top
+of upstream.
+
+## Bug Fixes
+
+* With `debeziumCDCEnabled=true` and a MySQL source, `_version` is now `(binlog file sequence << 40) | source.pos`
+  whenever `source.file` is a schema field whose numeric suffix parses, the file sequence is below 2^24 and the position
+  is below 2^40. `_version` therefore keeps growing across binlog file rotations and from snapshot events to streamed
+  events, which a `ReplacingMergeTree(_version, ...)` table needs to keep the later row; before, it came from the GTID
+  sequence or from `source.pos`, which restarts after every rotation (upstream issue #870). The PostgreSQL `lsn` rule
+  still comes first, and a missing, null, unparseable or out-of-range `source.file` falls back to the previous rules
+  unchanged (GTID sequence, then `source.pos`, then SQL Server, then 0). Ordering across a failover to another MySQL
+  server is not covered, because file names and positions are per server. Rollback: after deploy, new MySQL `_version`
+  values for a binlog file sequence of at least 1 are at least 2^40, so after a rollback of the jar later events lose
+  to rows written with a `_version` at or above 2^40. Pinned by `DebeziumRecordConvertorTest`: the packing rule, its
+  range guards, the fallback to the GTID sequence and to `source.pos`, and the PostgreSQL `lsn` precedence; the failover
+  and Rollback statements follow from the rule and are not pinned.
+* `ClickHouseSinkTask.close(partitions)` now runs the delivery strategy's `close` in a `finally`, so a partition removal
+  in the proxy task that throws no longer skips it: with the at-least-once and exactly-once buffered strategies the
+  records buffered for the closed partitions are still dropped, and the removal's exception still reaches the caller of
+  `close(partitions)`. The case where both steps throw is not pinned. This closes the `close(partitions)` residual of
+  the `1.7.0_gg8` Known Issues. Pinned by `ClickHouseSinkTaskStopUnitTest`; the Known Issues reference is a note on the
+  previous release, not a pinned claim.
+
+## Improvements
+
+* The help text of `clickhouseClientInsertTimeoutMs` now says that the client V2 insert it does not bound, one whose
+  batch has been sent while the server keeps sending progress headers, is one with `async=false`, the client default. It
+  no longer says that ClickHouse drops duplicates in exactly-once mode. It now says that the retry reuses
+  `insert_deduplication_token` in every mode except `exactlyOnce=false` with `ignorePartitionsWhenBatching=true`, which
+  sends no token, and that a batch retried under the same token is dropped only when the target table keeps a
+  deduplication log, a `ReplicatedMergeTree` table within its deduplication window or a `MergeTree` table with
+  `non_replicated_deduplication_window` above 0 (the default is 0, and a `MergeTree` table without a window stores the
+  retried batch a second time). Only the text changes: the type, default and validator of the setting are unchanged.
+  Pinned by `InsertTimeoutHelpTextPinUnitTest`, except the parenthetical default of 0, which no case asserts.
+
 # 1.7.0_gg8, 2026-11-06
 
 This is the fork release built on upstream `1.7.0` plus upstream's untagged tail up to `83808df9` (upstream has no tag past
