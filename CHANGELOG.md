@@ -1,4 +1,4 @@
-# 1.7.0_gg9, Unreleased
+# 1.7.0_gg9, 2026-11-08
 
 This fork release is built on the same upstream base as `1.7.0_gg8` (upstream `1.7.0` plus its untagged tail up to
 `83808df9`). It lists the fork's own changes since `v1.7.0_gg8`: a monotonic `_version` for MySQL sources with
