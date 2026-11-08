@@ -890,3 +890,41 @@ close_record_commit: ff4de68fb6730b2d26cb5580428b8d754f00b003
 Recorded 2026-11-07T23:04:33Z.
 
 Verdict: pass
+
+### E-19: The user's answers to the approval bundle
+
+Backs: REL-03 (the user's direct words), U-4.
+
+```text
+asked_via: AskUserQuestion, answered directly by the user to the orchestrator
+q2_q3_test_evidence: Accept as is (Recommended)
+q4_q5_q7_q11_plan: Approve all (Recommended)
+q6_push_day: Today's UTC date (Recommended); the user then chose "Wait until 00:00 UTC (Recommended)" because UTC read 23:14 on 2026-11-07
+G3: "Yes, G3: do U1 only" (U1 only; U2, U3, U4, U5a and U5b each need their own later word)
+received_by: the orchestrator, directly
+```
+
+Verdict: pass
+
+### E-20: The date commit
+
+Backs: REL-01 date clause, ROADMAP Phase 51 criterion 2.
+
+```sh
+date -u +%F
+git diff --numstat HEAD^ HEAD
+git show HEAD^:CHANGELOG.md | head -1
+python3 -I .planning/phases/51-review-release-publication/51-id-scan.py HEAD CHANGELOG.md
+```
+
+```text
+utc_date: 2026-11-08
+date_commit: 92524143afb86ae1b72237e2656bf41a723245a9
+numstat: 1 1 CHANGELOG.md
+heading_before: # 1.7.0_gg9, Unreleased
+heading_after: # 1.7.0_gg9, 2026-11-08
+rest_of_file_identical: yes
+id_scan: ids: hits=0
+```
+
+Verdict: pass
